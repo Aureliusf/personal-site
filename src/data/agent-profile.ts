@@ -71,20 +71,23 @@ const projects: readonly AgentProject[] = [
       'A governed read-only MCP server for the Sage 100 ERP. Its 12 MCP endpoints wrap 60 approved ERP operations.',
     evidence: [
       'Replaced about 15 monthly reporting requests that previously required accounting to export and combine reports',
+      'Roughly 130 of 150 release-evaluation runs matched the records and totals in historical human reports',
     ],
-    technologies: ['MCP', 'Sage 100'],
+    technologies: ['MCP', 'C#', '.NET', 'Ruby', 'JavaScript', 'Sage 100'],
     visibility: 'private',
     context: 'Melody AV internship, June to July 2026',
   },
   {
     name: 'AP invoice pipeline',
     description:
-      'An accounts payable (AP) pipeline that handles invoices in 23 vendor formats and reduces manual purchase order (PO) verification.',
+      'An accounts payable (AP) pipeline that checks invoices in 23 vendor formats against purchase orders (POs) and goods receipts.',
     evidence: [
       'In its first 20 days, processed 150 invoices and matched 105 of 110 valid invoices without intervention',
       'Of all 150 invoices, 120 eventually completed matching',
       'Removed about 26 hours of manual PO verification in those 20 days',
+      'AP staff review matched invoices before they are entered into Sage 100',
     ],
+    technologies: ['n8n', 'JavaScript'],
     visibility: 'private',
     context: 'Melody AV internship, June to July 2026',
   },
