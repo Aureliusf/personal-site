@@ -253,6 +253,9 @@
 
   /* Tables - Swiss style */
   .prose table {
+    /* Wide tables scroll inside themselves instead of widening the page */
+    display: block;
+    overflow-x: auto;
     width: 100%;
     border-collapse: collapse;
     margin: 1rem 0;
@@ -417,20 +420,13 @@
     height: 1rem;
   }
 
-  /* Hide/show sun/moon icons */
-  [data-theme="dark"] .sun-icon {
-    display: block;
-  }
-
+  /* Sun in dark mode, moon in light mode */
+  .sun-icon,
   [data-theme="dark"] .moon-icon {
     display: none;
   }
 
-  :not([data-theme="dark"]) .sun-icon {
-    display: none;
-  }
-
-  :not([data-theme="dark"]) .moon-icon {
+  [data-theme="dark"] .sun-icon {
     display: block;
   }
 

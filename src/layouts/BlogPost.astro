@@ -73,14 +73,14 @@ const formattedDate = date.toLocaleDateString('en-US', {
 
     <!-- Post Footer -->
     <footer class="mt-12 pt-6 border-t border-[var(--border)]">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-4">
         <a 
           href="/archives" 
           class="text-sm link-emerald link-underline"
         >
           ← Back to archives
         </a>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           {tags && tags.length > 0 && tags.map((tag) => (
             <a 
               href={`/tags/${tag}`} 
