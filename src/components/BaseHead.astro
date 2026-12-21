@@ -4,6 +4,7 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
+import interRegular from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import { absoluteUrl, profile } from '../data/agent-profile';
 
 interface Props {
@@ -68,7 +69,7 @@ const personSchema = {
   <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
   
   <!-- Preload critical fonts -->
-  <link rel="preload" href="/node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href={interRegular} as="font" type="font/woff2" crossorigin />
   
   <!-- Theme initialization script - inlined and minimal -->
   <script is:inline>

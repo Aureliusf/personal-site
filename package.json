@@ -7,6 +7,7 @@
     "build": "astro build",
     "predev": "mkdir -p public && cp -r static/* public/",
     "dev": "astro dev",
+    "check:site": "node scripts/check-site.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "resume:render": "tsx scripts/resume/render-resume.tsx",

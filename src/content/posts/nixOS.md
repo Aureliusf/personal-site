@@ -4,17 +4,15 @@ description: How to securely expose n8n workflow automation to external users us
 date: 2025-06-25 15:59:22
 tags: ["nix", "Docker", "nginx", "fail2ban"]
 featured: false
-highlight: "99.99% uptime · Zero security incidents"
+highlight: "99.99% uptime"
 github: "https://github.com/Aureliusf/nixOS-n8n"
 ---
-
-# Serve n8n with nixOS
 
 *This project combined two goals: learning n8n for workflow automation and exploring nixOS for infrastructure management. The challenge was exposing n8n to external users without compromising my homelab's security model.*
 
 *I needed an automation platform intuitive enough for non-technical users, something my father (who runs a small business) could actually use without IT support, while keeping my home network completely isolated from the public internet.*
 
-# n8n
+## n8n
 
 n8n is a "Fair-code workflow automation platform with native AI capabilities". [n8n-io/n8n](https://github.com/n8n-io/n8n)
 
@@ -35,7 +33,7 @@ While nixOS excels at declarative system management, Docker provides specific ad
 **Operational Reality:** I'm running a single instance. The overhead of maintaining a custom nix module for n8n only makes sense at scale (multiple tenants). For this use case, Docker's tradeoffs favor pragmatism over purity. 
 
 To have run the container, it pretty much worked right away. n8n needs SSL certificates to work properly, other than that I used the docker compose on the docs changing a couple details and importing the DB secrets from an .env file
-# nixOS
+## nixOS
 
 [nixOS](https://nixos.wiki/) is a Linux distribution based on the nix package manager that uses an immutable design and an atomic update model. 
 Its use of a declarative configuration system allows reproducibility, portability and a light server.
@@ -105,7 +103,7 @@ To fix this, you can set up nixOS to copy your config files to the appropriate s
 `````
 This setting works even in more complex multi-file configuration system like in my regular dotfiles.
 
-# Serve
+## Serve
 The easiest and safest way I found to serve a locally hosted service through a public domain that can get Let's Encrypt SSL certificates is with an ssh tunnel.
 I started using Serveo with worked great BUT it would disconnect at once a day even when using autossh. For that I had to move into hosting my own public facing server.
 I chose to use Vultr with the cheapest possible VPS. It runs nginx in an AlmaLinux system.
@@ -155,13 +153,11 @@ In January 2026, n8n disclosed [CVE-2026-21858](https://github.com/n8n-io/n8n/se
 **Container Isolation in Action:**
 Even if an attacker had exploited this vulnerability, the Docker container boundaries would have contained the breach. The attacker's access would have been limited to the container environment, not the underlying nixOS host system. This is exactly the kind of defense-in-depth that justifies Docker for integration-heavy services.
 
-The container was patched within hours of the security advisory, well before public disclosure, demonstrating the operational benefits of running containerized services with automated update workflows.
+The container was patched within hours of the security advisory, demonstrating the operational benefits of running containerized services with automated update workflows.
 
 ### Uptime & Reliability
 
 After installing a UPS in my homelab, the system has achieved **99.99% uptime** over the past 3 months. The combination of nixOS's atomic updates and Docker's container management has created a remarkably stable platform.
-
-*[Uptime monitoring screenshot placeholder]*
 
 ---
 
