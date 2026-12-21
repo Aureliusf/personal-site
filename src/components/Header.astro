@@ -1,14 +1,31 @@
 ---
+const currentPath = Astro.url.pathname.replace(/\/$/, '');
+const navLinks = [
+  { href: '/archives', label: 'Writing' },
+  { href: '/projects', label: 'Projects' },
+  { href: '/about', label: 'About' },
+];
 ---
 <header class="w-full px-4 sm:px-6 lg:px-8 py-5 border-b border-[var(--border)]">
-  <div class="max-w-5xl mx-auto flex justify-between items-center">
+  <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-y-3">
     <a href="/" class="text-lg font-semibold tracking-tight hover:text-[var(--accent)] hover-scale">
       aurelioflorez.com
     </a>
 
-    <nav class="flex items-center gap-6">
-      <a href="/projects" class="nav-link link-underline hover:text-[var(--accent-emerald-hover)]">Projects</a>
-      <a href="/resume.pdf" class="nav-link link-underline hover:text-[var(--accent-emerald-hover)] text-accent-pink">Resume</a>
+    <!-- On phones the links wrap to their own row below the site name and toggle -->
+    <div class="contents sm:flex sm:items-center sm:gap-6">
+      <nav class="order-last w-full flex items-center gap-5 sm:order-none sm:w-auto sm:gap-6" aria-label="Main">
+        {navLinks.map(({ href, label }) => (
+          <a
+            href={href}
+            class="nav-link link-underline text-xs sm:text-sm hover:text-[var(--accent-emerald-hover)]"
+            aria-current={currentPath === href ? 'page' : undefined}
+          >
+            {label}
+          </a>
+        ))}
+        <a href="/resume.pdf" class="nav-link link-underline text-xs sm:text-sm hover:text-[var(--accent-emerald-hover)] text-accent-pink">Resume</a>
+      </nav>
 
       <button 
         id="theme-toggle" 
@@ -24,7 +41,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
         </svg>
       </button>
-    </nav>
+    </div>
   </div>
 </header>
 

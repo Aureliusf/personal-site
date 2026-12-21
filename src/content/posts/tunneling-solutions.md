@@ -8,8 +8,6 @@ highlight: "How to choose the right service to serve your local services"
 github: ""
 ---
 
-# Serving Local Services: From Tailscale to Cloudflare Zero Trust
-
 Self-hosting requires exposing local services to the internet, but not all services have the same access requirements or security constraints. This guide covers four tunneling solutions that solve different problems: private mesh VPNs for personal use, SSH reverse tunnels for minimal public exposure, ephemeral tunnels for quick testing, and Cloudflare Zero Trust for enterprise-grade access control.
 
 ---

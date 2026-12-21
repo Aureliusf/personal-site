@@ -6,11 +6,9 @@ tags: [Python, Pandas, "REST API", "Data-Viz"]
 metrics: ""
 github: ""
 ---
-# Context 
+## Context
 
 **Context:** Early project (2021). One of my first Python projects exploring REST APIs and data visualization. Simple architecture, but sparked my interest in working with external data sources.
-
-# Spotify-analyzer
 
  This is a program that analyzes entire albums with [Spotify's stats](https://developer.spotify.com/documentation/web-api/reference/tracks/get-several-audio-features/).
 

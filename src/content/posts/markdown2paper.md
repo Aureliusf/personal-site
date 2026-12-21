@@ -4,11 +4,9 @@ description: An Obsidian plugin that converts Markdown notes to formatted PDFs. 
 date: 2025-12-27 15:59:22
 tags: ["TypeScript", "Obsidian", "jspdf", "AI-Agents"]
 featured: false
-highlight: "3 hours to MVP · Zero production bugs"
+highlight: "3 hours to MVP"
 github: "https://github.com/Aureliusf/Markdown2Paper"
 ---
-
-# Markdown2Paper - My 3‑Hour Sprint with Opencode, MiniMax-M2.1 to Ship an Obsidian plugin
 
 *After using Obsidian for all my notes and assignments for the last 3 years, going back to Word sounded like the worst that could ever happen to me. So with a bit of time in my hands and influenced by the Opencode hype, I dived in.*
 
