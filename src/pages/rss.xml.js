@@ -20,7 +20,9 @@ function getExcerpt(content, maxLength = 160) {
 }
 
 export async function GET(context) {
-  const posts = await getCollection('posts');
+  const posts = (await getCollection('posts')).sort(
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+  );
   return rss({
     title: 'Aurelio Florez',
     description: profile.summary,
@@ -29,7 +31,7 @@ export async function GET(context) {
       title: post.data.title,
       pubDate: post.data.date,
       description: post.data.description || getExcerpt(post.body),
-      link: `/posts/${post.slug}/`,
+      link: `/posts/${post.id}/`,
     })),
     customData: `<language>en-us</language>`,
   });
