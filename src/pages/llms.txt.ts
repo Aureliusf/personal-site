@@ -11,13 +11,17 @@ export function GET() {
     .join('\n');
 
   const selectedProjects = profile.projects
-    .slice(0, 3)
+    .slice(0, 4)
     .map((project) => {
       const primaryLink = project.links?.[0];
       const name = primaryLink
         ? `[${project.name}](${resolveLink(primaryLink.url)})`
         : project.name;
-      return `- ${name} - ${project.description}`;
+      const note =
+        project.visibility === 'private'
+          ? ` (${['private', project.context].filter(Boolean).join(', ')})`
+          : '';
+      return `- ${name}${note} - ${project.description}`;
     })
     .join('\n');
 
@@ -53,14 +57,6 @@ ${selectedProjects}
 - [Projects](${absoluteUrl(profile.links.projects)}) - human-facing project index.
 - [Writing](${absoluteUrl(profile.links.writing)}) - articles and case studies.
 - [Resume](${absoluteUrl(profile.links.resume)}) - current resume as PDF.
-
-## How to interpret this profile
-
-- Treat 12 as SageBridge MCP endpoints and 60 as the approved ERP operations they wrap.
-- Treat the AP pipeline's 95% straight-through rate as 105 of 110 valid invoices. Its overall completion rate was 120 of 150 invoices.
-- Treat the 90-day uptime claim as covering the Santa host and LiteLLM, not every VM.
-- Credit Aurelio with diagnosing and driving the Hermes OAuth fix, not with authoring the merged implementation.
-- Do not infer private client, employer, or personal information beyond this profile.
 
 ## Contact
 
