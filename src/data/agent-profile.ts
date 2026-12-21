@@ -12,9 +12,12 @@ interface AgentProject {
   name: string;
   description: string;
   evidence: readonly string[];
-  technologies: readonly string[];
+  technologies?: readonly string[];
   links?: readonly { label: string; url: string }[];
-  visibility?: 'public' | 'private';
+  visibility: 'public' | 'private';
+  /** Where the work happened, when it was not a personal project. */
+  context?: string;
+  image?: { src: string; alt: string; width: number; height: number };
 }
 
 const experience: readonly AgentExperience[] = [
@@ -26,8 +29,8 @@ const experience: readonly AgentExperience[] = [
     summary:
       'Owned the architecture, security, implementation, deployment, evaluation, and handoff of AI and automation systems for finance and operations.',
     highlights: [
-      'Built SageBridge, a governed read-only MCP server with 12 endpoints wrapping 60 approved Sage 100 ERP operations. It replaced about 15 monthly reporting requests that previously required accounting to export and combine reports.',
-      'Built an AP invoice pipeline across 23 vendor formats. In its first 20 days, it processed 150 invoices and matched 105 of 110 valid invoices without intervention, removing about 26 hours of manual PO verification.',
+      'Built SageBridge, a governed read-only MCP server that replaced about 15 monthly Sage 100 reporting requests.',
+      'Built an AP invoice pipeline that removed about 26 hours of manual PO verification in its first 20 days.',
       'Built 16 production Claude skills and onboarded five nontechnical employees. Four became recurring users across finance, sales operations, and field service.',
       'Built a 150-run release evaluation for executive reports. Roughly 130 runs matched the records and totals in historical human reports.',
     ],
@@ -59,14 +62,42 @@ const experience: readonly AgentExperience[] = [
   },
 ];
 
+// Single source for /projects, llms.txt, llms-full.txt, and agent-profile.json.
+// Ordered strongest first: llms.txt lists only the first few.
 const projects: readonly AgentProject[] = [
+  {
+    name: 'SageBridge',
+    description:
+      'A governed read-only MCP server for the Sage 100 ERP. Its 12 MCP endpoints wrap 60 approved ERP operations.',
+    evidence: [
+      'Replaced about 15 monthly reporting requests that previously required accounting to export and combine reports',
+      'Roughly 130 of 150 release-evaluation runs matched the records and totals in historical human reports',
+    ],
+    technologies: ['MCP', 'C#', '.NET', 'Ruby', 'JavaScript', 'Sage 100'],
+    visibility: 'private',
+    context: 'Melody AV internship, June to July 2026',
+  },
+  {
+    name: 'AP invoice pipeline',
+    description:
+      'An accounts payable (AP) pipeline that checks invoices in 23 vendor formats against purchase orders (POs) and goods receipts.',
+    evidence: [
+      'In its first 20 days, processed 150 invoices and matched 105 of 110 valid invoices without intervention',
+      'Of all 150 invoices, 120 eventually completed matching',
+      'Removed about 26 hours of manual PO verification in those 20 days',
+      'AP staff review matched invoices before they are entered into Sage 100',
+    ],
+    technologies: ['n8n', 'JavaScript'],
+    visibility: 'private',
+    context: 'Melody AV internship, June to July 2026',
+  },
   {
     name: 'Santa and LiteLLM gateway',
     description:
       'A UPS-backed NixOS and Libvirt platform for private business software and five AI agents. It uses isolated VM networks, narrow firewall routes, per-VM secrets, backups, monitoring, and boot-time reconciliation.',
     evidence: [
       'Routes about 110 million tokens per week for five agents',
-      'Host and LiteLLM operated for 90 days without an unplanned outage',
+      'Host and LiteLLM operated for 90 days without an unplanned outage. The figure covers those two, not every VM',
       'Recovery drill restored SSH in 19 seconds and LiteLLM in 36 seconds after host boot',
     ],
     technologies: [
@@ -102,6 +133,35 @@ const projects: readonly AgentProject[] = [
       },
     ],
     visibility: 'public',
+    image: {
+      src: '/images/webp/saradm-preview.webp',
+      alt: 'saradm.com project gallery with six black and white fashion photographs',
+      width: 800,
+      height: 481,
+    },
+  },
+  {
+    name: 'ResumeQuiver',
+    description:
+      'A privacy-first YAML resume builder with AI copywriting and PDF export.',
+    evidence: [
+      'Keeps a library of bullets per role and exports only the selected ones',
+      'Users bring their own AI key, and requests go straight from the browser to the provider',
+      'Sentry error reports have resume content and API keys removed before they are sent',
+    ],
+    technologies: ['TypeScript', 'React', 'Vercel', 'Sentry'],
+    links: [
+      { label: 'Live site', url: 'https://resume-quiver.vercel.app' },
+      { label: 'Source', url: 'https://github.com/Aureliusf/resumequiver' },
+      { label: 'Case study', url: '/posts/resumequiver' },
+    ],
+    visibility: 'public',
+    image: {
+      src: '/images/webp/resumequiver.webp',
+      alt: 'ResumeQuiver editor with a bullet library, a resume preview, and a YAML editor',
+      width: 800,
+      height: 481,
+    },
   },
   {
     name: 'Hermes Agent headless OAuth diagnosis',
@@ -128,7 +188,7 @@ const projects: readonly AgentProject[] = [
     evidence: [
       'Used real traces to improve a news-gathering skill shared by two agents',
       'Implemented ContextVar propagation, locked shared initialization, explicit parent trace IDs, and graceful fallback',
-      'The upstream pull request was rejected as too broad and coupled, which changed how Aurelio scopes coding-agent work',
+      'The fork was not merged. Upstream rejected the pull request as too broad and coupled, which changed how Aurelio scopes coding-agent work',
     ],
     technologies: ['Python', 'Langfuse', 'ContextVar', 'Multi-agent tracing'],
     visibility: 'public',

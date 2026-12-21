@@ -29,7 +29,8 @@ ${item.highlights.map((highlight) => `- ${highlight}`).join('\n')}`,
         ?.map((link) => `[${link.label}](${resolveLink(link.url)})`)
         .join(' | ');
       const metadata = [
-        `- Technologies: ${project.technologies.join(', ')}`,
+        project.context ? `- Context: ${project.context}` : null,
+        project.technologies ? `- Technologies: ${project.technologies.join(', ')}` : null,
         `- Visibility: ${project.visibility === 'private' ? 'Private project' : 'Public work'}`,
         links ? `- Links: ${links}` : null,
       ]
@@ -111,18 +112,6 @@ ${writing}
 - GitHub: ${profile.links.github}
 - LinkedIn: ${profile.links.linkedin}
 - X: ${profile.links.x}
-
-## Claim guardrails
-
-- Holded migration: say the team checked every customer and reconciled year-end totals. Do not claim perfect data integrity.
-- WooCommerce inventory: use the measured change from about 60 refunds per month to one, or about 98%.
-- SageBridge: distinguish its 12 MCP endpoints from the 60 approved ERP operations they wrap.
-- SageBridge evaluations: do not use older 1.6x accuracy or 2.2x speed claims. The supported release result is roughly 130 passing reports out of 150 runs.
-- AP pipeline: 105 of 110 valid invoices matched without intervention. Across all invoices, 120 of 150 eventually completed matching.
-- Santa uptime: 90 days covers the host and LiteLLM, not every VM. Do not claim automated restore testing or automated UPS shutdown.
-- Hermes OAuth: Aurelio diagnosed the bug, built reproductions, wrote the regression plan, and drove the fix. Another contributor authored the merged code.
-- Langfuse: describe it as a production-tested fork that was rejected upstream and retired, not as a merged contribution.
-- SaraDM Lighthouse scores are 100 performance, 95 accessibility, 100 best practices, and 83 SEO.
 
 ## Contact
 

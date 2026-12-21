@@ -22,7 +22,7 @@ export function GET() {
     skills: profile.skills,
     evidence: profile.proof,
     experience: profile.experience,
-    projects: profile.projects.map((project) => ({
+    projects: profile.projects.map(({ image: _image, ...project }) => ({
       ...project,
       links: project.links?.map((link) => ({
         ...link,
@@ -37,12 +37,6 @@ export function GET() {
       resume: absoluteUrl(profile.links.resume),
       rss: absoluteUrl(profile.links.rss),
     },
-    usageNotes: [
-      'Keep measured results attached to the system and time period that produced them.',
-      'Distinguish SageBridge MCP endpoints from the ERP operations they wrap.',
-      'Do not claim Aurelio authored the merged Hermes OAuth implementation.',
-      'Do not infer private client, employer, or personal information beyond this profile.',
-    ],
   };
 
   return new Response(JSON.stringify(body, null, 2) + '\n', {
