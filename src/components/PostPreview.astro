@@ -12,6 +12,7 @@ const formattedDate = date.toLocaleDateString('en-US', {
   year: 'numeric',
   month: 'short',
   day: 'numeric',
+  timeZone: 'UTC',
 });
 
 const slug = post.id;
@@ -27,7 +28,7 @@ const slug = post.id;
       {tags.map((tag: string, i: number) => (
         <a
           href={`/tags/${tag}`}
-          class="text-accent-pink hover:opacity-80 link-underline"
+          class="text-accent-pink link-underline"
         >
           #{tag}{i < tags.length - 1 ? ', ' : ''}
         </a>

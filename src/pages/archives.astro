@@ -10,7 +10,7 @@ const allPosts = (await getCollection('posts')).sort(
 
 // Group posts by year
 const postsByYear = allPosts.reduce((acc: { [key: string]: CollectionEntry<'posts'>[] }, post) => {
-  const year = post.data.date.getFullYear().toString();
+  const year = post.data.date.getUTCFullYear().toString();
   if (!acc[year]) {
     acc[year] = [];
   }

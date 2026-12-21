@@ -6,9 +6,9 @@ const year = new Date().getFullYear();
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div class="flex items-center gap-4 text-sm text-[var(--text-muted)]">
         <span>{year}</span>
-        <span class="text-[var(--border-strong)]">|</span>
+        <span class="text-[var(--border-strong)]" aria-hidden="true">|</span>
         <span>Built with <a href="https://astro.build" class="hover:text-[var(--accent)] link-underline transition-colors">Astro</a></span>
-        <span class="text-[var(--border-strong)]">|</span>
+        <span class="text-[var(--border-strong)]" aria-hidden="true">|</span>
         <a href="/llms.txt" type="text/plain" class="hover:text-[var(--accent)] link-underline transition-colors">For agents</a>
       </div>
 

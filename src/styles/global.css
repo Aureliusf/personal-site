@@ -2,7 +2,9 @@
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
 
-/* Gruvbox Color Palette with Purple Accent */
+/* Gruvbox Color Palette with Purple Accent
+   Every text, accent and hover token must reach 4.5:1 on all three --bg-* values,
+   because cards and tags put the same tokens on --bg-tertiary. */
 :root {
   /* Light mode - Gruvbox light */
   --bg-primary: #fbf1c7;
@@ -10,13 +12,13 @@
   --bg-tertiary: #d5c4a1;
   --text-primary: #1d2021;
   --text-secondary: #3c3836;
-  --text-muted: #7c6f64;
-  --accent: #b16286;
-  --accent-hover: #a05070;
+  --text-muted: #594f48;
+  --accent: #7a3d59;
+  --accent-hover: #5f2f45;
   --border: #d5c4a1;
   --border-strong: #bdae93;
-  --link: #b16286;
-  --link-hover: #a05070;
+  --link: #7a3d59;
+  --link-hover: #5f2f45;
   --code-bg: #282828;
   --code-text: #ebdbb2;
   --highlight: #ebdbb2;
@@ -25,13 +27,14 @@
   --error: #cc241d;
   
   /* Tri-color semantic palette */
-  --accent-pink: #d946ef;      /* Brand - Your Content */
-  --accent-emerald: #10b981;   /* Action - Links/CTAs (darker for light bg contrast) */
-  --accent-amber: #d97706;     /* Achievement - Stats/Highlights (darker, premium gold) */
+  --accent-pink: #8b0e9e;      /* Brand - Your Content */
+  --accent-emerald: #085d41;   /* Action - Links/CTAs */
+  --accent-amber: #7b4303;     /* Achievement - Stats/Highlights */
   
   /* Hover states */
-  --accent-emerald-hover: #059669;
-  --accent-amber-hover: #b45309;
+  --accent-pink-hover: #6b0b7a;
+  --accent-emerald-hover: #04452f;
+  --accent-amber-hover: #5e2c05;
 }
 
 [data-theme="dark"] {
@@ -41,13 +44,13 @@
   --bg-tertiary: #3c3836;
   --text-primary: #fbf1c7;
   --text-secondary: #ebdbb2;
-  --text-muted: #a89984;
-  --accent: #b16286;
-  --accent-hover: #d3869b;
+  --text-muted: #afa28e;
+  --accent: #ca95ad;
+  --accent-hover: #dbb5c6;
   --border: #504945;
   --border-strong: #665c54;
-  --link: #d3869b;
-  --link-hover: #b16286;
+  --link: #d791a4;
+  --link-hover: #e6b8c4;
   --code-bg: #282828;
   --code-text: #ebdbb2;
   --highlight: #3c3836;
@@ -56,13 +59,14 @@
   --error: #fb4934;
   
   /* Tri-color semantic palette (dark mode) */
-  --accent-pink: #ec4899;      /* Brand - Your Content */
+  --accent-pink: #f27db7;      /* Brand - Your Content */
   --accent-emerald: #34D399;   /* Action - Links/CTAs */
   --accent-amber: #FBBF24;     /* Achievement - Stats/Highlights */
   
   /* Hover states */
-  --accent-emerald-hover: #059669;
-  --accent-amber-hover: #d97706;
+  --accent-pink-hover: #f7a8cf;
+  --accent-emerald-hover: #06bb83;
+  --accent-amber-hover: #f78707;
 }
 
 @layer base {
@@ -81,13 +85,6 @@
     line-height: 1.6;
     font-size: 15px;
     transition: background-color 0.2s ease, color 0.2s ease;
-  }
-
-  /* Swiss Grid System */
-  .swiss-grid {
-    display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    gap: 1.5rem;
   }
 
   /* Typography */
@@ -151,7 +148,7 @@
   }
 
   .nav-link:hover,
-  .nav-link.active {
+  .nav-link[aria-current="page"] {
     color: var(--text-primary);
     border-bottom-color: var(--accent);
   }
@@ -256,6 +253,9 @@
 
   /* Tables - Swiss style */
   .prose table {
+    /* Wide tables scroll inside themselves instead of widening the page */
+    display: block;
+    overflow-x: auto;
     width: 100%;
     border-collapse: collapse;
     margin: 1rem 0;
@@ -295,6 +295,8 @@
 
   /* Prose text - ensure proper contrast in dark mode */
   .prose {
+    --tw-prose-counters: var(--text-muted);
+    --tw-prose-bullets: var(--text-muted);
     color: var(--text-primary);
   }
 
@@ -388,63 +390,10 @@
     color: #ebdbb2;
   }
 
-  /* Syntax highlighting colors - Gruvbox Dark */
-  .prose pre .comment,
-  .prose pre .prolog,
-  .prose pre .doctype,
-  .prose pre .cdata {
-    color: #928374;
-  }
-
-  .prose pre .punctuation {
-    color: #ebdbb2;
-  }
-
-  .prose pre .property,
-  .prose pre .tag,
-  .prose pre .boolean,
-  .prose pre .number,
-  .prose pre .constant,
-  .prose pre .symbol,
-  .prose pre .deleted {
-    color: #fb4934;
-  }
-
-  .prose pre .selector,
-  .prose pre .attr-name,
-  .prose pre .string,
-  .prose pre .char,
-  .prose pre .builtin,
-  .prose pre .inserted {
-    color: #b8bb26;
-  }
-
-  .prose pre .operator,
-  .prose pre .entity,
-  .prose pre .url,
-  .prose pre .variable {
-    color: #ebdbb2;
-  }
-
-  .prose pre .atrule,
-  .prose pre .attr-value,
-  .prose pre .keyword {
-    color: #fb4934;
-  }
-
-  .prose pre .function,
-  .prose pre .class-name {
-    color: #fabd2f;
-  }
-
-  .prose pre .regex,
-  .prose pre .important,
-  .prose pre .bold {
-    color: #fe8019;
-  }
-
-  .prose pre .italic {
-    color: #d3869b;
+  /* Shiki sets token colors inline. Its comment gray (#6A737D) is only 3:1
+     on the block background, so swap in a gruvbox gray that passes AA. */
+  .prose pre span[style*="#6A737D" i] {
+    color: #a89984 !important;
   }
 
   /* Theme toggle button */
@@ -471,20 +420,13 @@
     height: 1rem;
   }
 
-  /* Hide/show sun/moon icons */
-  [data-theme="dark"] .sun-icon {
-    display: block;
-  }
-
+  /* Sun in dark mode, moon in light mode */
+  .sun-icon,
   [data-theme="dark"] .moon-icon {
     display: none;
   }
 
-  :not([data-theme="dark"]) .sun-icon {
-    display: none;
-  }
-
-  :not([data-theme="dark"]) .moon-icon {
+  [data-theme="dark"] .sun-icon {
     display: block;
   }
 
@@ -526,12 +468,6 @@
     margin-bottom: 0.5rem;
   }
 
-  .project-desc {
-    font-size: 0.875rem;
-    color: var(--text-secondary);
-    line-height: 1.5;
-  }
-
   .project-metrics {
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.75rem;
@@ -554,10 +490,6 @@
     color: var(--accent-emerald-hover);
   }
 
-  [data-theme="dark"] .project-github:hover {
-    text-shadow: 0 0 8px rgba(52, 211, 153, 0.3);
-  }
-
   .project-github svg {
     fill: currentColor;
   }
@@ -565,6 +497,10 @@
   /* Semantic color utilities */
   .text-accent-pink {
     color: var(--accent-pink);
+  }
+
+  .text-accent-pink:hover {
+    color: var(--accent-pink-hover);
   }
 
   .text-accent-emerald {
@@ -646,97 +582,7 @@
     }
   }
 
-  /* Text utilities */
-  .text-balance {
-    text-wrap: balance;
-  }
-
-  /* Hide scrollbar but keep functionality */
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* ================ ANIMATIONS ================ */
-
-  /* Fade in animation */
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes fadeInLeft {
-    from {
-      opacity: 0;
-      transform: translateX(-20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-
-  @keyframes fadeInRight {
-    from {
-      opacity: 0;
-      transform: translateX(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-
-  @keyframes scaleIn {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  @keyframes slideUp {
-    from {
-      opacity: 0;
-      transform: translateY(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes pulse {
-    0%, 100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.5;
-    }
-  }
-
-  @keyframes shimmer {
-    0% {
-      background-position: -200% 0;
-    }
-    100% {
-      background-position: 200% 0;
-    }
-  }
-
+  /* Theme toggle spin */
   @keyframes spin {
     from {
       transform: rotate(0deg);
@@ -746,72 +592,8 @@
     }
   }
 
-  @keyframes bounce {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-5px);
-    }
-  }
-
-  /* Animation utilities */
-  .animate-fade-in {
-    animation: fadeIn 0.5s ease-out forwards;
-  }
-
-  .animate-fade-in-left {
-    animation: fadeInLeft 0.5s ease-out forwards;
-  }
-
-  .animate-fade-in-right {
-    animation: fadeInRight 0.5s ease-out forwards;
-  }
-
-  .animate-scale-in {
-    animation: scaleIn 0.4s ease-out forwards;
-  }
-
-  .animate-slide-up {
-    animation: slideUp 0.6s ease-out forwards;
-  }
-
-  .animate-pulse {
-    animation: pulse 2s ease-in-out infinite;
-  }
-
-  .animate-shimmer {
-    background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-tertiary) 50%, var(--bg-secondary) 75%);
-    background-size: 200% 100%;
-    animation: shimmer 2s infinite;
-  }
-
   .animate-spin {
     animation: spin 0.5s ease-in-out forwards;
-  }
-
-  .animate-bounce {
-    animation: bounce 2s ease-in-out infinite;
-  }
-
-  /* Staggered animation delays */
-  .delay-100 { animation-delay: 100ms; }
-  .delay-200 { animation-delay: 200ms; }
-  .delay-300 { animation-delay: 300ms; }
-  .delay-400 { animation-delay: 400ms; }
-  .delay-500 { animation-delay: 500ms; }
-  .delay-600 { animation-delay: 600ms; }
-  .delay-700 { animation-delay: 700ms; }
-  .delay-800 { animation-delay: 800ms; }
-
-  /* Hover lift effect */
-  .hover-lift {
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-  }
-
-  .hover-lift:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   }
 
   /* Hover scale effect */
@@ -847,18 +629,6 @@
     transform-origin: bottom left;
   }
 
-  /* Reveal on scroll */
-  .reveal {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.6s ease, transform 0.6s ease;
-  }
-
-  .reveal.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
   /* Card hover effects */
   .card-hover {
     transition: transform 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
@@ -879,26 +649,6 @@
     transform: scale(0.98);
   }
 
-  /* Smooth transitions for theme changes */
-  .theme-transition {
-    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
-  }
-
-  /* Loading skeleton */
-  .skeleton {
-    background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-tertiary) 50%, var(--bg-secondary) 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.5s infinite;
-    border-radius: 0;
-  }
-
-  /* Glass effect */
-  .glass {
-    background: rgba(var(--bg-primary), 0.8);
-    backdrop-filter: blur(10px);
-    border: 1px solid var(--border);
-  }
-
   /* Glow effect on hover */
   .hover-glow {
     transition: box-shadow 0.3s ease;
@@ -906,96 +656,6 @@
 
   .hover-glow:hover {
     box-shadow: 0 0 20px rgba(177, 98, 134, 0.3);
-  }
-
-  /* Text gradient animation */
-  .text-gradient-animate {
-    background: linear-gradient(90deg, var(--accent), var(--link-hover), var(--accent));
-    background-size: 200% auto;
-    color: transparent;
-    -webkit-background-clip: text;
-    background-clip: text;
-    animation: shimmer 3s linear infinite;
-  }
-
-  /* Focus ring animation */
-  .focus-ring:focus {
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(177, 98, 134, 0.3);
-    transition: box-shadow 0.2s ease;
-  }
-
-  /* Page transition */
-  .page-transition-enter {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
-  .page-transition-enter-active {
-    opacity: 1;
-    transform: translateY(0);
-    transition: opacity 0.4s ease, transform 0.4s ease;
-  }
-
-  /* List item stagger */
-  .list-stagger > * {
-    opacity: 0;
-    animation: fadeIn 0.4s ease-out forwards;
-  }
-
-  .list-stagger > *:nth-child(1) { animation-delay: 0ms; }
-  .list-stagger > *:nth-child(2) { animation-delay: 100ms; }
-  .list-stagger > *:nth-child(3) { animation-delay: 200ms; }
-  .list-stagger > *:nth-child(4) { animation-delay: 300ms; }
-  .list-stagger > *:nth-child(5) { animation-delay: 400ms; }
-  .list-stagger > *:nth-child(6) { animation-delay: 500ms; }
-  .list-stagger > *:nth-child(7) { animation-delay: 600ms; }
-  .list-stagger > *:nth-child(8) { animation-delay: 700ms; }
-
-  /* Border animation */
-  .border-animate {
-    position: relative;
-  }
-
-  .border-animate::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    border: 2px solid transparent;
-    transition: border-color 0.3s ease;
-  }
-
-  .border-animate:hover::before {
-    border-color: var(--accent);
-  }
-
-  /* Typing cursor */
-  .cursor-blink {
-    animation: blink 1s step-end infinite;
-  }
-
-  @keyframes blink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0; }
-  }
-
-  /* Parallax container */
-  .parallax {
-    will-change: transform;
-    transition: transform 0.1s linear;
-  }
-
-  /* Smooth image loading */
-  .img-fade {
-    opacity: 0;
-    transition: opacity 0.5s ease;
-  }
-
-  .img-fade.loaded {
-    opacity: 1;
   }
 
   /* Ripple effect */
