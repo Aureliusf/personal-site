@@ -100,7 +100,8 @@ for (const [file, extract] of Object.entries(feeds)) {
   urls.forEach((url) => check(file, url));
 }
 
-if (!files.has('404.html')) problems.add('missing 404.html');
+// Cloudflare Pages shows the homepage for unknown addresses only while no 404.html exists.
+if (files.has('404.html')) problems.add('404.html stops unknown addresses from showing the homepage');
 if (files.has('rss.xml')) {
   const guids = rssGuids(read('rss.xml'));
   for (const guid of new Set(guids.filter((value, index) => guids.indexOf(value) !== index))) {
