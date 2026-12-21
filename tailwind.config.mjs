@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./src/**/*.{astro,html,js,jsx,md,mdx,ts,tsx}'],
+  content: ['./src/**/*.{astro,html,js,jsx,md,ts,tsx}'],
   darkMode: 'class',
   theme: {
     extend: {
@@ -17,7 +17,6 @@ export default {
         gray: '#a89984',
       },
       fontFamily: {
-        serif: ['DM Serif Display', 'serif'],
         sans: ['Inter', 'sans-serif'],
       },
     },
