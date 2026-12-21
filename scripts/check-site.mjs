@@ -56,6 +56,8 @@ function htmlUrls(html) {
     for (const [, name, raw] of tag.matchAll(/([^\s"'<>/=]+)\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)/g)) {
       const value = decodeEntities(raw.replace(/^(["'])([\s\S]*)\1$/, '$2')).trim();
       if (/^(href|src)$/i.test(name)) urls.push(value);
+      // Meta tags such as og:image hold absolute URLs.
+      if (/^content$/i.test(name) && value.startsWith(`${SITE}/`)) urls.push(value);
       if (/^srcset$/i.test(name)) {
         urls.push(...matches(value, /([^\s,]\S*[^\s,])(?:\s+[\d.]+[wx])?\s*(?:,|$)/g));
       }
