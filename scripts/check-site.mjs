@@ -47,12 +47,16 @@ function check(file, value) {
   }
 }
 
+// One pass over comments, whole script/style elements and other tags, so markup
+// inside comments and scripts is never read as links.
+const TOKENS =
+  /<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1[^>]*>|<[a-z](?:"[^"]*"|'[^']*'|[^'">])*>/gi;
+const OPENING_TAG = /^<[a-z](?:"[^"]*"|'[^']*'|[^'">])*>/i;
+
 function htmlUrls(html) {
-  const markup = html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/(<(script|style)\b[^>]*>)[\s\S]*?<\/\2>/gi, '$1');
   const urls = [];
-  for (const [tag] of markup.matchAll(/<[a-z](?:"[^"]*"|'[^']*'|[^'">])*>/gi)) {
+  for (const [token] of html.matchAll(TOKENS)) {
+    const tag = token.match(OPENING_TAG)?.[0] ?? '';
     for (const [, name, raw] of tag.matchAll(/([^\s"'<>/=]+)\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)/g)) {
       const value = decodeEntities(raw.replace(/^(["'])([\s\S]*)\1$/, '$2')).trim();
       if (/^(href|src)$/i.test(name)) urls.push(value);
