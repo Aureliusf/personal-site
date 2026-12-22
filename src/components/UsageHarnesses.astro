@@ -1,0 +1,125 @@
+---
+// Each harness's share of the period's tokens, split by the model families that ran in it.
+interface Props {
+  rows: { harness: string; family: string; tokens: number }[];
+}
+
+const { rows } = Astro.props;
+const LINKS: Record<string, string> = {
+  Antigravity: 'https://antigravity.google',
+  'Claude Code': 'https://claude.com/product/claude-code',
+  Codex: 'https://openai.com/codex',
+  OpenCode: 'https://opencode.ai',
+  Pi: 'https://pi.dev',
+};
+
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+const total = sum(rows.map(({ tokens }) => tokens));
+const percent = (share: number) => {
+  if (share === 0) return '0%';
+  return share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`;
+};
+
+// Every harness stays listed, even in a period when it sat idle.
+const harnesses = [...new Set(rows.map(({ harness }) => harness))]
+  .map((name) => {
+    const used = rows.filter(({ harness, tokens }) => harness === name && tokens > 0);
+    const families = [...new Set(used.map(({ family }) => family))]
+      .map((family) => ({
+        family,
+        tokens: sum(used.filter((row) => row.family === family).map(({ tokens }) => tokens)),
+      }))
+      .sort((a, b) => b.tokens - a.tokens);
+    return { name, families, share: total > 0 ? sum(used.map(({ tokens }) => tokens)) / total : 0 };
+  })
+  .sort((a, b) => b.share - a.share);
+---
+
+<section>
+  <h2>Harnesses</h2>
+  <ul>
+    {harnesses.map(({ name, families, share }, i) => (
+      <li style={`--delay: ${i * 80}ms`}>
+        <p class="head">
+          {LINKS[name] ? <a href={LINKS[name]} target="_blank" rel="noopener noreferrer">{name}</a> : <span>{name}</span>}
+          <strong>{percent(share)}</strong>
+        </p>
+        {families.length > 0 && <p class="sr-only">Ran {families.map(({ family }) => (family === 'Others' ? 'other' : family)).join(', ')} models</p>}
+        <div class="bar" aria-hidden="true">
+          <div class="fill">
+            {families.map(({ family, tokens }) => <i data-family={family} style={`width: ${(tokens / total) * 100}%`} />)}
+          </div>
+        </div>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  h2 {
+    font-size: 1.125rem;
+  }
+
+  ul {
+    margin-top: 1rem;
+  }
+
+  li + li {
+    margin-top: 1.25rem;
+  }
+
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .head a {
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 4px;
+  }
+
+  .head a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .head strong {
+    font-size: 1.375rem;
+    letter-spacing: -0.02em;
+  }
+
+  .bar {
+    height: 2rem;
+    background: var(--bg-secondary);
+  }
+
+  .fill {
+    display: flex;
+    gap: 1px;
+    height: 100%;
+    transform-origin: left;
+    animation: grow 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) backwards;
+  }
+
+  .fill i {
+    min-width: 2px;
+    background: var(--family);
+  }
+
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fill {
+      animation: none;
+    }
+  }
+</style>

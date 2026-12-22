@@ -37,3 +37,14 @@ npm run resume:render -- path/to/resume.yaml output/resume.pdf
 Only the public PDF and renderer belong in Git. Keep YAML exports private.
 Deploy through the site's normal build process. Run `npm run resume:test` for
 the date formatting tests.
+
+## Updating the AI usage page
+
+`/ai` is built from `src/data/ai-usage.json`. With T3 Code running, refresh it with:
+
+```sh
+node scripts/update-ai-usage.mjs
+```
+
+Add `--publish` to commit the file straight to `main` on GitHub instead, which
+deploys the site. The file must already exist there.
