@@ -1,6 +1,7 @@
 ---
 // One period of the AI usage page: the headline numbers, the daily chart, models and harnesses.
 import usage from '../data/ai-usage.json';
+import { topModels } from '../data/usage-periods.mjs';
 import LabLogo from './LabLogo.astro';
 import UsageHarnesses from './UsageHarnesses.astro';
 
@@ -30,17 +31,9 @@ const weekday = format({ weekday: 'short' });
 const dayOfMonth = format({ day: 'numeric' });
 
 const rows = usage.rows.map(({ days, ...row }) => ({ ...row, tokens: sum(inPeriod(days)) }));
-const models = [...new Map(rows.map(({ model, family }) => [model, family]))]
-  .map(([name, family]) => ({
-    name,
-    family,
-    total: sum(rows.filter((row) => row.model === name).map((row) => row.tokens)),
-  }))
-  .filter(({ total }) => total > 0)
-  .sort((a, b) => b.total - a.total);
-const total = sum(models.map((model) => model.total));
+const total = sum(rows.map((row) => row.tokens));
 const share = (tokens: number) => (total > 0 ? Math.round((tokens / total) * 100) : 0);
-const listed = models.filter(({ name }) => name !== 'Other models').slice(0, 7);
+const listed = topModels(usage.rows, { from, to });
 const rest = total - sum(listed.map((model) => model.total));
 
 const days = Array.from({ length: to - from + 1 }, (_, i) => {

@@ -2,14 +2,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import UsagePeriod from '../components/UsagePeriod.astro';
 import usage from '../data/ai-usage.json';
+import { usagePeriods } from '../data/usage-periods.mjs';
 
-const last = usage.output.length - 1;
-const monday = last - ((new Date(usage.until).getUTCDay() + 6) % 7);
-const periods = [
-  { id: 'last-7', label: '7 days', from: last - 6, to: last },
-  { id: 'this-week', label: 'This week', from: monday, to: monday + 6 },
-  { id: 'last-30', label: '30 days', from: 0, to: last },
-];
+const periods = usagePeriods(usage.until, usage.output.length);
 const updated = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(Date.parse(usage.until));
 ---
 
@@ -35,7 +30,7 @@ const updated = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric'
 
   <div class="mt-14 pt-6 border-t border-[var(--border)] max-w-2xl space-y-3 text-sm text-[var(--text-secondary)]">
     <p>
-      Counted on my MacBook through {updated}, UTC. My other machines aren't included. T3 Code adds up the numbers.
+      Counted through {updated}, UTC, across my homelab.
     </p>
     <p>
       <a href="/how-i-work" class="underline underline-offset-4">How I work with these models</a>

@@ -1,5 +1,6 @@
 ---
-// The logo of the lab behind a model. Paths come from @lobehub/icons-static-svg (MIT).
+// The logo of the lab behind a model, or a plain square for a lab that isn't listed here.
+// Paths come from @lobehub/icons-static-svg (MIT).
 interface Props {
   /** A model name such as "GPT 6.3 Astra". Its first word decides the lab. */
   model: string;
@@ -27,11 +28,9 @@ const LOGOS: Record<string, string> = {
   GLM: zai,
 };
 
-const logo = LOGOS[model.split(' ')[0]];
+const logo = LOGOS[model.split(' ')[0]] ?? 'M6 6h12v12H6z';
 ---
 
-{logo && (
-  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
-    <path d={logo} />
-  </svg>
-)}
+<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+  <path d={logo} />
+</svg>
