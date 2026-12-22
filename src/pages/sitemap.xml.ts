@@ -17,6 +17,8 @@ export async function GET() {
     '/',
     '/about',
     '/projects',
+    '/how-i-work',
+    '/ai',
     '/archives',
     '/llms.txt',
     '/llms-full.txt',

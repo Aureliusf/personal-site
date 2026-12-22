@@ -1,0 +1,142 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import UsagePeriod from '../components/UsagePeriod.astro';
+import usage from '../data/ai-usage.json';
+import { usagePeriods } from '../data/usage-periods.mjs';
+
+const periods = usagePeriods(usage.until, usage.output.length);
+const updated = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(Date.parse(usage.until));
+---
+
+<BaseLayout
+  title="AI usage | Aurelio Florez"
+  description="How many tokens Aurelio Florez uses, by day, model and coding harness."
+>
+  <h1 class="text-2xl font-semibold mb-6 text-[var(--text-primary)]">
+    <span class="radar-name">AI usage</span>
+  </h1>
+
+  <div class="usage">
+    {periods.map(({ id }, i) => <input class="sr-only" type="radio" name="period" id={id} aria-label={periods[i].label} checked={i === 0} />)}
+    <div class="tabs">
+      {periods.map(({ id, label }) => <label for={id}>{label}</label>)}
+    </div>
+    {periods.map(({ id, from, to }) => (
+      <div class="period" data-period={id}>
+        <UsagePeriod from={from} to={to} />
+      </div>
+    ))}
+  </div>
+
+  <div class="mt-14 pt-6 border-t border-[var(--border)] max-w-2xl space-y-3 text-sm text-[var(--text-secondary)]">
+    <p>
+      Counted through {updated}, UTC, across my homelab.
+    </p>
+    <p>
+      <a href="/how-i-work" class="underline underline-offset-4">How I work with these models</a>
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  .usage {
+    --gpt: #1d2021;
+    --claude: #af3a03;
+    --gemini: #076678;
+    --others: #8c8b17;
+    position: relative;
+    print-color-adjust: exact;
+  }
+
+  :global([data-theme='dark']) .usage {
+    --gpt: #fbf1c7;
+    --claude: #fe8019;
+    --gemini: #83a598;
+    --others: #79740e;
+  }
+
+  .usage :global([data-family='GPT']) {
+    --family: var(--gpt);
+  }
+
+  .usage :global([data-family='Claude']) {
+    --family: var(--claude);
+  }
+
+  .usage :global([data-family='Gemini']) {
+    --family: var(--gemini);
+  }
+
+  .usage :global([data-family='Others']) {
+    --family: var(--others);
+  }
+
+  .tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    margin-bottom: 2.5rem;
+    border: 1px solid var(--border-strong);
+  }
+
+  .tabs label {
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .tabs label:hover {
+    background: var(--bg-secondary);
+  }
+
+  /* Plain radio buttons, so switching works without JavaScript. */
+  #last-7:checked ~ .tabs [for='last-7'],
+  #this-week:checked ~ .tabs [for='this-week'],
+  #last-30:checked ~ .tabs [for='last-30'] {
+    background: var(--accent);
+    color: var(--bg-primary);
+  }
+
+  input:focus-visible ~ .tabs {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .period {
+    display: none;
+  }
+
+  #last-7:checked ~ [data-period='last-7'],
+  #this-week:checked ~ [data-period='this-week'],
+  #last-30:checked ~ [data-period='last-30'] {
+    display: block;
+  }
+
+  /* High contrast mode drops background colours, which is all these charts are made of. */
+  @media (forced-colors: active) {
+    .usage {
+      --gpt: CanvasText !important;
+      --claude: Highlight !important;
+      --gemini: LinkText !important;
+      --others: GrayText !important;
+    }
+
+    .usage :global(:is(.pile i, .fill i)),
+    .usage :global(.track::before),
+    .usage :global(.families span::before) {
+      forced-color-adjust: none;
+    }
+
+    .usage :global(:is(.track, .bar)) {
+      border: 1px solid;
+    }
+
+    #last-7:checked ~ .tabs [for='last-7'],
+    #this-week:checked ~ .tabs [for='this-week'],
+    #last-30:checked ~ .tabs [for='last-30'] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+</style>

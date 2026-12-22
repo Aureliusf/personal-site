@@ -1,0 +1,564 @@
+---
+// One period of the AI usage page: the headline numbers, the daily chart, models and harnesses.
+import usage from '../data/ai-usage.json';
+import { topModels } from '../data/usage-periods.mjs';
+import LabLogo from './LabLogo.astro';
+import UsageHarnesses from './UsageHarnesses.astro';
+
+interface Props {
+  /** First and last day to show, as indexes into the data. The last can be past the data's end. */
+  from: number;
+  to: number;
+}
+
+const { from, to } = Astro.props;
+const DAY = 86_400_000;
+const FAMILIES = ['GPT', 'Claude', 'Gemini', 'Others'];
+
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+const inPeriod = (values: number[]) => values.slice(from, to + 1);
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumSignificantDigits: 3 });
+const format = (options: Intl.DateTimeFormatOptions) => {
+  const formatter = new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' });
+  return (index: number) => formatter.format(Date.parse(usage.since) + index * DAY);
+};
+// Seven totals have to fit side by side on a phone, so these drop the decimals.
+const short = new Intl.NumberFormat('en-US', { notation: 'compact', maximumSignificantDigits: 2 });
+const whole = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 0 });
+const dayTotalLabel = (tokens: number) => (tokens >= 1e9 ? short : whole).format(tokens);
+const dayAndMonth = format({ month: 'short', day: 'numeric' });
+const weekday = format({ weekday: 'short' });
+const dayOfMonth = format({ day: 'numeric' });
+
+const rows = usage.rows.map(({ days, ...row }) => ({ ...row, tokens: sum(inPeriod(days)) }));
+const total = sum(rows.map((row) => row.tokens));
+const share = (tokens: number) => (total > 0 ? Math.round((tokens / total) * 100) : 0);
+const listed = topModels(usage.rows, { from, to });
+const rest = total - sum(listed.map((model) => model.total));
+
+const days = Array.from({ length: to - from + 1 }, (_, i) => {
+  const index = from + i;
+  const families = FAMILIES.map((family) => ({
+    family,
+    tokens: sum(
+      usage.rows.filter((row) => row.family === family).map((row) => row.days[index] ?? 0),
+    ),
+  })).filter(({ tokens }) => tokens > 0);
+  return {
+    index,
+    families,
+    total: sum(families.map(({ tokens }) => tokens)),
+    upcoming: index >= usage.output.length,
+  };
+});
+const past = days.filter(({ upcoming }) => !upcoming);
+const busiest = past.reduce((a, b) => (b.total > a.total ? b : a));
+
+// One block is a round number of tokens, picked so the busiest day stays under 90 blocks.
+const block = [1e6, 2e6, 5e6, 1e7, 2e7, 5e7, 1e8, 2e8, 5e8].find((size) => busiest.total / size <= 90) ?? 1e9;
+const wide = days.length <= 7;
+
+const stats = [
+  { label: 'Average per day', value: compact.format(total / past.length) },
+  { label: 'Busiest day', value: compact.format(busiest.total), note: dayAndMonth(busiest.index) },
+  { label: 'Cached input', value: `${share(sum(inPeriod(usage.cachedInput)))}%`, note: 're-read' },
+  { label: 'Written by models', value: compact.format(sum(inPeriod(usage.output))) },
+];
+---
+
+<div class="top">
+  <p class="hero">
+    <strong>{compact.format(total)}</strong>
+    <span>tokens, {past.length > 1 ? `${dayAndMonth(from)} to ${dayAndMonth(past.at(-1)!.index)}` : dayAndMonth(from)}</span>
+  </p>
+  <dl class="stats">
+    {stats.map(({ label, value, note }) => (
+      <div>
+        <dt>{label}</dt>
+        <dd>{value}{note && <span>{note}</span>}</dd>
+      </div>
+    ))}
+  </dl>
+</div>
+
+<div class="legend">
+  <p class="families">{FAMILIES.map((family) => <span data-family={family}>{family}</span>)}</p>
+  <p>1 block ≈ {compact.format(block)} tokens</p>
+</div>
+
+<ol class:list={['days', wide ? 'wide' : 'narrow']} aria-hidden="true" style={`--count: ${days.length}`}>
+  {days.map(({ index, families, total: dayTotal, upcoming }, i) => {
+    let n = 0;
+    return (
+      <li class:list={{ upcoming }}>
+        <div class="pile">
+          {families.flatMap(({ family, tokens }) =>
+            Array.from({ length: Math.max(1, Math.round(tokens / block)) }, () => (
+              <i data-family={family} style={`--delay: ${i * (wide ? 45 : 14) + n++ * 7}ms`} />
+            )),
+          )}
+        </div>
+        <p class:list={['day', i === days.length - 1 && 'last', !wide && i % 14 !== 1 && 'extra', !wide && i === 15 && 'middle']}>
+          {wide && <span>{weekday(index)}</span>}
+          {wide ? dayOfMonth(index) : i % 7 === 1 && dayAndMonth(index)}
+        </p>
+        {wide && <p class="day-total">{upcoming ? '' : dayTotalLabel(dayTotal)}</p>}
+        <div class:list={['tip', i >= Math.floor(days.length / 2) && 'left']}>
+          <p>{dayAndMonth(index)}{upcoming ? ': not yet' : `: ${compact.format(dayTotal)}`}</p>
+          {families.map(({ family, tokens }) => (
+            <p data-family={family}>{family} <span>{compact.format(tokens)}</span></p>
+          ))}
+        </div>
+      </li>
+    );
+  })}
+</ol>
+
+<details class="numbers">
+  <summary>Daily numbers</summary>
+  <div class="scroll" tabindex="0" role="region" aria-label="Daily numbers">
+    <table>
+      <thead>
+        <tr><th scope="col">Day</th><th scope="col">Total</th>{FAMILIES.map((family) => <th scope="col">{family}</th>)}</tr>
+      </thead>
+      <tbody>
+        {past.map(({ index, families, total: dayTotal }) => (
+          <tr>
+            <th scope="row">{dayAndMonth(index)}</th>
+            <td>{compact.format(dayTotal)}</td>
+            {FAMILIES.map((name) => <td>{compact.format(families.find(({ family }) => family === name)?.tokens ?? 0)}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</details>
+
+<div class="columns">
+  <section>
+    <h2>Models</h2>
+    <ol class="models">
+      {listed.map(({ name, family, total: tokens }, i) => (
+        <li data-family={family} style={`--share: ${(tokens / listed[0].total) * 100}%; --delay: ${i * 50}ms`}>
+          <p><span class="model"><LabLogo model={name} />{name}</span><span>{compact.format(tokens)}</span></p>
+          <div class="track"></div>
+        </li>
+      ))}
+    </ol>
+    {rest > 0 && <p class="rest">Everything else<span>{compact.format(rest)}</span></p>}
+  </section>
+  <UsageHarnesses rows={rows} />
+</div>
+
+<style>
+  .top {
+    display: grid;
+    gap: 1.5rem 3rem;
+    align-items: end;
+  }
+
+  .hero strong {
+    display: block;
+    font-size: min(8.5rem, 21vw);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+    /* Lines the first digit up with the text below it. */
+    margin-left: -0.04em;
+  }
+
+  .hero span {
+    display: block;
+    margin-top: 0.875rem;
+    color: var(--text-secondary);
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1.5rem;
+  }
+
+  .stats dt {
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+
+  .stats dd {
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+
+  .stats dd span {
+    margin-left: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--text-secondary);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    margin-top: 3rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+  }
+
+  .families {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+
+  .families span::before {
+    content: '';
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-right: 0.375rem;
+    background: var(--family);
+  }
+
+  .days {
+    --across: 8;
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+    align-items: end;
+    margin-top: 1rem;
+    /* Quiet days still leave the chart a steady height. */
+    min-height: 15rem;
+  }
+
+  .days.narrow {
+    --across: 3;
+  }
+
+  .days li {
+    position: relative;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  /* Flipped, so blocks stack up from the floor. */
+  .pile {
+    display: grid;
+    grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+    gap: 2px;
+    padding: 4px 8px;
+    border-top: 1px solid var(--border-strong);
+    transform: scaleY(-1);
+  }
+
+  .narrow .pile {
+    gap: 1px;
+    padding: 3px 2px;
+  }
+
+  .pile i {
+    aspect-ratio: 1;
+    background: var(--family);
+    animation: land 0.35s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) backwards;
+  }
+
+  .days li:hover .pile {
+    background: var(--bg-secondary);
+  }
+
+  .day,
+  .day-total {
+    padding: 0 8px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .day {
+    padding-top: 0.25rem;
+  }
+
+  .narrow .day {
+    width: 0;
+    height: 1.75rem;
+    padding-inline: 2px;
+    color: var(--text-muted);
+  }
+
+  /* The last label ends at the chart's edge instead of running past it. */
+  .narrow .day.last {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+  }
+
+  .day span {
+    margin-right: 0.25rem;
+  }
+
+  .day-total {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    min-height: 1.5rem;
+  }
+
+  .upcoming .pile {
+    border-top-style: dashed;
+  }
+
+  .upcoming .day {
+    color: var(--text-muted);
+  }
+
+  .tip {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 100%;
+    display: none;
+    min-width: 8.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-primary);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    pointer-events: none;
+  }
+
+  .tip.left {
+    right: 100%;
+    left: auto;
+  }
+
+  .days li:hover .tip {
+    display: block;
+  }
+
+  .tip p:first-child {
+    font-weight: 600;
+  }
+
+  .tip [data-family] {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-left: 0.5rem;
+    border-left: 3px solid var(--family);
+  }
+
+  .numbers {
+    margin-top: 1.5rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+  }
+
+  .numbers summary {
+    width: fit-content;
+    cursor: pointer;
+  }
+
+  .numbers summary:hover {
+    color: var(--text-primary);
+  }
+
+  .numbers :is(summary, .scroll):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .scroll {
+    max-width: 40rem;
+    margin-top: 0.75rem;
+    overflow-x: auto;
+  }
+
+  .numbers table {
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .numbers :is(th, td) {
+    padding: 0.25rem 0 0.25rem 1rem;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .numbers :is(th, td):first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem;
+    margin-top: 3.5rem;
+  }
+
+  .columns > :global(section) {
+    min-width: 0;
+  }
+
+  .columns > section > h2 {
+    font-size: 1.125rem;
+  }
+
+  .models {
+    margin-top: 1rem;
+  }
+
+  .models li + li {
+    margin-top: 0.875rem;
+  }
+
+  .models p,
+  .rest {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .model {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+  }
+
+  .model :global(svg) {
+    flex-shrink: 0;
+  }
+
+  .track {
+    height: 0.5rem;
+    margin-top: 0.25rem;
+    background: var(--bg-secondary);
+  }
+
+  .track::before {
+    content: '';
+    display: block;
+    width: max(var(--share), 2px);
+    height: 100%;
+    background: var(--family);
+    transform-origin: left;
+    animation: grow 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) backwards;
+  }
+
+  .rest {
+    margin-top: 1rem;
+    color: var(--text-secondary);
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translateY(2.5rem);
+    }
+  }
+
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pile i,
+    .track::before {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 39.99em) {
+    .days {
+      --across: 4;
+    }
+
+    .days.narrow {
+      --across: 2;
+    }
+
+    .pile {
+      padding-inline: 3px;
+    }
+
+    .narrow .pile {
+      padding-inline: 1px;
+    }
+
+    .day,
+    .day-total {
+      padding-inline: 3px;
+    }
+
+    .wide .day span {
+      display: block;
+    }
+
+    .day-total {
+      font-size: 0.8125rem;
+    }
+
+    .day.extra {
+      visibility: hidden;
+    }
+
+    .tip {
+      min-width: 7rem;
+    }
+  }
+
+  /* Tiny screens or very large text: the table below still has every number. */
+  @media (max-width: 18.99em) {
+    .stats {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tip {
+      min-width: 6rem;
+      padding: 0.25rem 0.375rem;
+      font-size: 0.75rem;
+    }
+
+    .tip [data-family] {
+      gap: 0.375rem;
+      padding-left: 0.25rem;
+    }
+
+    .day.middle,
+    .day-total {
+      visibility: hidden;
+    }
+
+    .wide .day span {
+      display: none;
+    }
+  }
+
+  @media (min-width: 60em) {
+    .top {
+      grid-template-columns: minmax(0, 1fr) 24rem;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .columns {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4rem;
+    }
+  }
+</style>

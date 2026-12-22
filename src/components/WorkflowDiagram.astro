@@ -1,0 +1,414 @@
+---
+interface Step {
+  title: string;
+  detail: string;
+  by: 'me' | 'agents';
+  /** Column in the wide layout, 0 to 4. */
+  col: number;
+  /** The same step for work that has no UI. */
+  or?: { title: string; detail: string };
+  /** Where the work goes when this step does not pass. */
+  back?: string;
+}
+
+const steps: Step[] = [
+  { title: 'Idea', detail: 'A new app or a new feature', by: 'me', col: 0 },
+  { title: 'Design', detail: 'One model and me, back and forth', by: 'agents', col: 0 },
+  { title: 'Judge panel', detail: 'Different families, each working alone', by: 'agents', col: 1, back: 'Objections go back to Design' },
+  { title: 'Approve', detail: 'No code until I like the design', by: 'me', col: 1 },
+  { title: 'Implement', detail: 'One model family writes it', by: 'agents', col: 2 },
+  { title: 'Review', detail: 'A different family checks it', by: 'agents', col: 3, back: 'Findings go back to Implement' },
+  {
+    title: 'Test',
+    detail: 'Has a UI? I use it and leave notes on it',
+    by: 'me',
+    col: 3,
+    or: { title: 'Eval', detail: 'Made for models? I hillclimb an eval' },
+    back: 'My notes and failed evals go back to Implement',
+  },
+  { title: 'Architecture', detail: 'I read it and ask questions', by: 'me', col: 4, back: 'My notes go back to Implement' },
+  { title: 'Merge', detail: 'Only when I say so', by: 'agents', col: 4 },
+];
+
+type Point = [number, number];
+
+// Wide layout only. Coordinates match the 1024 x 470 grid set in the styles below.
+// Entry i leads from step i + 1 to the next one.
+const forward: Point[][] = [
+  [[84, 218], [84, 298]],
+  [[168, 354], [214, 354]],
+  [[298, 298], [298, 218]],
+  [[382, 162], [470, 162], [470, 298]],
+  [[596, 354], [642, 354]],
+  [[726, 298], [726, 218]],
+  [[810, 162], [856, 162]],
+  [[940, 218], [940, 298]],
+];
+const back: Point[][] = [
+  [[298, 410], [298, 440], [84, 440], [84, 410]],
+  [[726, 410], [726, 440], [512, 440], [512, 410]],
+  [[940, 106], [940, 8], [554, 8], [554, 298]],
+];
+
+const STEP_MS = 130;
+const towards = ([x, y]: Point, [tx, ty]: Point, by: number): Point => [
+  x + Math.sign(tx - x) * by,
+  y + Math.sign(ty - y) * by,
+];
+
+/** Turns a line into evenly spaced blocks, with a block on every corner and room for an arrowhead. */
+function trail(points: Point[]) {
+  const end = points.at(-1)!;
+  const beforeEnd = points.at(-2)!;
+  const line = [towards(points[0], points[1], 9), ...points.slice(1, -1), towards(end, beforeEnd, 20)];
+  const blocks: Point[] = [line[0]];
+  for (let i = 1; i < line.length; i++) {
+    const [x, y] = line[i - 1];
+    const [nextX, nextY] = line[i];
+    const count = Math.max(1, Math.round((Math.abs(nextX - x) + Math.abs(nextY - y)) / 10));
+    for (let n = 1; n <= count; n++) {
+      blocks.push([x + ((nextX - x) * n) / count, y + ((nextY - y) * n) / count]);
+    }
+  }
+  const angle = (Math.atan2(end[1] - beforeEnd[1], end[0] - beforeEnd[0]) * 180) / Math.PI;
+  return { blocks, head: `translate(${end[0]} ${end[1]}) rotate(${angle})` };
+}
+
+const backStart = steps.length * STEP_MS + 150;
+const trails = [
+  ...forward.map((points, i) => ({ ...trail(points), kind: 'go', start: i * STEP_MS + 100 })),
+  ...back.map((points, i) => ({ ...trail(points), kind: 'back', start: backStart + i * 150 })),
+];
+---
+
+<div class="workflow">
+  <p class="key" aria-hidden="true">
+    <span class="key-me">Me</span>
+    <span class="key-agents">Agents</span>
+    <span class="key-back">Goes back</span>
+  </p>
+
+  <div class="chart">
+    <ol>
+      {steps.map(({ title, detail, by, col, or, back }, i) => (
+        <li class:list={['step', by, or && 'split', back && 'returns']} style={`--col: ${col}; --delay: ${i * STEP_MS}ms`}>
+          {[{ title, detail }, ...(or ? [or] : [])].map((tile) => (
+            <div class="tile">
+              <span class="num" aria-hidden="true">{i + 1}</span>
+              <div>
+                <h2>{tile.title}</h2>
+                <p><span class="sr-only">{by === 'me' ? 'Me: ' : 'Agents: '}</span>{tile.detail}</p>
+              </div>
+            </div>
+          ))}
+          {back && <p class="note">{back}</p>}
+        </li>
+      ))}
+    </ol>
+
+    <svg class="trails" viewBox="0 0 1024 470" width="1024" height="470" aria-hidden="true">
+      {trails.map(({ blocks, head, kind, start }) => (
+        <g class={kind}>
+          {blocks.map(([x, y], n) => (
+            <rect x={x - 3.5} y={y - 3.5} width="7" height="7" style={`--delay: ${start + n * 9}ms`} />
+          ))}
+          <g transform={head}>
+            <path d="M-13 -6.5 -3 0 -13 6.5Z" style={`--delay: ${start + blocks.length * 9}ms`} />
+          </g>
+        </g>
+      ))}
+      <!-- Test joins the line that runs back from Architecture. -->
+      <g class="back">
+        <rect x="722.5" y="19" width="7" height="7" style={`--delay: ${backStart + 500}ms`} />
+      </g>
+      <g class="labels">
+        <text x="191" y="464" text-anchor="middle">objections</text>
+        <text x="619" y="464" text-anchor="middle">findings</text>
+        <text x="568" y="246">my notes,</text>
+        <text x="568" y="264">failed evals</text>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<style>
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+  }
+
+  .key span::before {
+    content: '';
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-right: 0.375rem;
+    background: var(--bg-tertiary);
+  }
+
+  .key .key-agents::before {
+    outline: 1px solid var(--text-muted);
+    outline-offset: -1px;
+  }
+
+  .key .key-me::before {
+    background: var(--accent);
+  }
+
+  .key .key-back::before {
+    background: var(--accent-amber);
+  }
+
+  .tile {
+    print-color-adjust: exact;
+    display: flex;
+    gap: 1rem;
+    padding: 0.875rem 1rem;
+    background: var(--bg-tertiary);
+    animation: land 0.4s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) backwards;
+  }
+
+  .tile > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tile h2 {
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+
+  .tile p {
+    margin-top: 0.125rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+
+  .num {
+    width: 1.75rem;
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.06em;
+  }
+
+  .tile + .tile {
+    margin-top: 2px;
+  }
+
+  .me .tile {
+    background: var(--accent);
+  }
+
+  .me .tile :is(h2, p, .num) {
+    color: var(--bg-primary);
+  }
+
+  .trails {
+    display: none;
+  }
+
+  /* Narrow: one column, with a short trail of blocks between steps. */
+  @media (max-width: 18.99em) {
+    .tile {
+      gap: 0.5rem;
+      padding-inline: 0.75rem;
+    }
+  }
+
+  @media (max-width: 68.99em) {
+    ol {
+      margin-top: 1rem;
+      max-width: 36rem;
+    }
+
+    .step + .step {
+      margin-top: 2.125rem;
+      position: relative;
+    }
+
+    .step + .step::before {
+      content: '';
+      position: absolute;
+      top: -1.75rem;
+      left: 1.5rem;
+      width: 7px;
+      height: 27px;
+      background: repeating-linear-gradient(var(--text-muted) 0 7px, transparent 7px 10px);
+    }
+
+    .note {
+      padding: 0.5rem 0 0 3.75rem;
+      font-size: 0.8125rem;
+      color: var(--accent-amber);
+    }
+
+    .returns + .step {
+      margin-top: 0.625rem;
+    }
+
+    .returns + .step::before {
+      top: -2.25rem;
+    }
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translateY(-1.5rem);
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Wide: the page column reaches its full 1024px. */
+  @media (min-width: 69em) {
+    .chart {
+      position: relative;
+      width: 64rem;
+      height: 29.375rem;
+      margin-top: 1rem;
+    }
+
+    .step {
+      position: absolute;
+      top: var(--row);
+      left: calc(var(--col) * 13.375rem);
+      width: 10.5rem;
+      height: 7rem;
+    }
+
+    .me {
+      --row: 6.625rem;
+    }
+
+    .agents {
+      --row: 18.625rem;
+    }
+
+    /* Two tiles that fill the space of one and grow upwards. */
+    .split {
+      top: 2.25rem;
+      height: 11.375rem;
+    }
+
+    .tile {
+      display: block;
+      height: 100%;
+      padding: 0.75rem;
+    }
+
+    .split .tile {
+      height: 5.625rem;
+      padding-block: 0.5rem;
+    }
+
+    .split .tile p {
+      margin-top: 0;
+    }
+
+    .num {
+      float: right;
+      width: auto;
+      margin-left: 0.25rem;
+      font-size: 1.75rem;
+    }
+
+    .tile h2 {
+      line-height: 1.75rem;
+    }
+
+    .tile p {
+      clear: both;
+      margin-top: 0.375rem;
+    }
+
+    /* The trails show this here; screen readers still get the text. */
+    .note {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .trails {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .go {
+      fill: var(--text-muted);
+    }
+
+    .back,
+    .labels {
+      fill: var(--accent-amber);
+    }
+
+    .labels {
+      font-size: 13px;
+    }
+
+    .trails :is(rect, path) {
+      animation: appear 0.15s linear var(--delay) backwards;
+    }
+  }
+
+  /* High contrast mode drops background colours: a thick border marks my steps instead. */
+  @media (forced-colors: active) {
+    .tile {
+      border: 1px solid;
+    }
+
+    .me .tile {
+      border: 4px solid Highlight;
+    }
+
+    .key span::before {
+      forced-color-adjust: none;
+      background: Canvas;
+      outline: 1px solid CanvasText;
+    }
+
+    .key .key-me::before {
+      background: Highlight;
+    }
+
+    .key .key-back::before {
+      background: CanvasText;
+    }
+
+    .go {
+      fill: GrayText;
+    }
+
+    .back,
+    .labels {
+      fill: CanvasText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile,
+    .trails :is(rect, path) {
+      animation: none;
+    }
+  }
+</style>

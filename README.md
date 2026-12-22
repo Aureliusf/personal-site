@@ -37,3 +37,36 @@ npm run resume:render -- path/to/resume.yaml output/resume.pdf
 Only the public PDF and renderer belong in Git. Keep YAML exports private.
 Deploy through the site's normal build process. Run `npm run resume:test` for
 the date formatting tests.
+
+## Updating the AI usage page
+
+`/ai` is built from `src/data/ai-usage.json`. Refresh it with:
+
+```sh
+node scripts/update-ai-usage.mjs
+```
+
+The script adds up every source in `~/.config/ai-usage/sources.json`, which stays
+out of this public repo. Each source has a `name`, a `type` and a `command`, usually
+an `ssh` call:
+
+| Type | What `command` runs | Also needs |
+| --- | --- | --- |
+| `t3` | The `t3` CLI, 0.1.18 or newer, with T3 Code running there | `baseDir`, if T3 Code's data isn't in `~/.t3` |
+| `t3-server` | `python3 -` on a machine with an older T3 Code, as the user who runs it | |
+| `hermes` | `python3 -` on a machine with Hermes. Counts every `~/.hermes*` agent there | |
+| `litellm` | `psql -qAt` on LiteLLM's database | `keys`, the key aliases to count |
+
+```json
+[
+  { "name": "laptop", "type": "t3", "command": ["t3"] },
+  { "name": "agent", "type": "hermes", "command": ["ssh", "my-server", "python3 -"] }
+]
+```
+
+If any source can't be read, the script stops and writes nothing. That includes a T3 Code
+that hasn't been allowed to read a provider's usage, which would otherwise count as zero. Don't list a
+LiteLLM key used by a machine that already has a `t3` source, or its tokens count twice.
+
+Add `--publish` to commit the file straight to `main` on GitHub instead, which
+deploys the site. The file must already exist there.

@@ -3,6 +3,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '');
 const navLinks = [
   { href: '/archives', label: 'Writing' },
   { href: '/projects', label: 'Projects' },
+  { href: '/ai', label: 'AI' },
   { href: '/about', label: 'About' },
 ];
 ---
@@ -14,7 +15,7 @@ const navLinks = [
 
     <!-- On phones the links wrap to their own row below the site name and toggle -->
     <div class="contents sm:flex sm:items-center sm:gap-6">
-      <nav class="order-last w-full flex items-center gap-5 sm:order-none sm:w-auto sm:gap-6" aria-label="Main">
+      <nav class="order-last w-full flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:order-none sm:w-auto sm:gap-6" aria-label="Main">
         {navLinks.map(({ href, label }) => (
           <a
             href={href}
