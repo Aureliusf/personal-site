@@ -9,20 +9,20 @@ interface Props {
   description?: string;
   type?: 'website' | 'article';
   publishedTime?: Date;
+  /** The home page draws its own sky, so it gets no strip and no page margins. */
+  home?: boolean;
 }
 
-const { title, description, type, publishedTime } = Astro.props;
+const { title, description, type, publishedTime, home = false } = Astro.props;
 ---
 
 <!DOCTYPE html>
 <html lang="en">
   <BaseHead title={title} description={description} type={type} publishedTime={publishedTime} />
   <body class="min-h-screen flex flex-col">
-    <Header />
-    <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
-      <div class="max-w-5xl mx-auto">
-        <slot />
-      </div>
+    <Header overSky={home} />
+    <main id="content" class:list={['flex-1 w-full', !home && 'wrap pt-10 sm:pt-16']}>
+      <slot />
     </main>
     <Footer />
   </body>

@@ -1,38 +1,59 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 
-type Props = {
+interface Props {
   post: CollectionEntry<'posts'>;
-};
+  /** Show the one-sentence description under the title. */
+  full?: boolean;
+}
 
-const { post } = Astro.props;
-const { title, date, tags } = post.data;
-
-const formattedDate = date.toLocaleDateString('en-US', {
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-});
-
-const slug = post.id;
+const { post, full = false } = Astro.props;
+const { title, date, description } = post.data;
+const shown = date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 ---
 
-<article class="post-item">
-  <time datetime={date.toISOString()} class="post-date">{formattedDate}</time>
-  <a href={`/posts/${slug}`} class="post-title hover:text-[var(--accent)] link-underline">
-    {title}
-  </a>
-  {tags && tags.length > 0 && (
-    <span class="post-tags hidden sm:block">
-      {tags.map((tag: string, i: number) => (
-        <a
-          href={`/tags/${tag}`}
-          class="text-accent-pink link-underline"
-        >
-          #{tag}{i < tags.length - 1 ? ', ' : ''}
-        </a>
-      ))}
-    </span>
-  )}
+<article>
+  <h3><a href={`/posts/${post.id}`}>{title}</a></h3>
+  <time datetime={date.toISOString()}>{shown}</time>
+  {full && description && <p>{description}</p>}
 </article>
+
+<style>
+  article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 2rem;
+    align-items: baseline;
+    padding-block: 1.1rem;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  h3 {
+    font-size: clamp(1.25rem, 2.1vw, 1.625rem);
+    font-weight: 560;
+    line-height: 1.2;
+  }
+
+  a {
+    text-decoration-color: transparent;
+  }
+
+  time {
+    font-size: 1rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  p {
+    max-width: 44rem;
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 40em) {
+    article {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -12,9 +12,7 @@ const updated = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric'
   title="AI usage | Aurelio Florez"
   description="How many tokens Aurelio Florez uses, by day, model and coding harness."
 >
-  <h1 class="text-2xl font-semibold mb-6 text-[var(--text-primary)]">
-    <span class="radar-name">AI usage</span>
-  </h1>
+  <h1 class="mb-8">AI usage</h1>
 
   <div class="usage">
     {periods.map(({ id }, i) => <input class="sr-only" type="radio" name="period" id={id} aria-label={periods[i].label} checked={i === 0} />)}
@@ -28,7 +26,7 @@ const updated = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric'
     ))}
   </div>
 
-  <div class="mt-14 pt-6 border-t border-[var(--border)] max-w-2xl space-y-3 text-sm text-[var(--text-secondary)]">
+  <div class="mt-14 pt-6 border-t border-[var(--border)] max-w-2xl space-y-3 aside">
     <p>
       Counted through {updated}, UTC, across my homelab.
     </p>
@@ -40,19 +38,12 @@ const updated = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric'
 
 <style>
   .usage {
-    --gpt: #1d2021;
-    --claude: #af3a03;
-    --gemini: #076678;
-    --others: #8c8b17;
+    --gpt: #f4f1e6;
+    --claude: #f2955f;
+    --gemini: #7cc4d8;
+    --others: #93a9bd;
     position: relative;
     print-color-adjust: exact;
-  }
-
-  :global([data-theme='dark']) .usage {
-    --gpt: #fbf1c7;
-    --claude: #fe8019;
-    --gemini: #83a598;
-    --others: #79740e;
   }
 
   .usage :global([data-family='GPT']) {
@@ -80,7 +71,7 @@ const updated = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric'
 
   .tabs label {
     padding: 0.5rem 1rem;
-    font-size: 0.875rem;
+    font-size: 1.0625rem;
     color: var(--text-secondary);
     cursor: pointer;
   }

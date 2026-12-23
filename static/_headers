@@ -8,6 +8,9 @@
 /_assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+/sky/*
+  Cache-Control: public, max-age=86400, must-revalidate
+
 /images/*
   Cache-Control: public, max-age=3600, must-revalidate
 

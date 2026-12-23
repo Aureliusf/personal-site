@@ -20,8 +20,8 @@
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.5.0",
     "@astrojs/rss": "^4.0.20",
-    "@fontsource/inter": "^5.2.8",
-    "@fontsource/jetbrains-mono": "^5.2.8",
+    "@fontsource-variable/ysabeau-office": "^5.3.1",
+    "@fontsource/commit-mono": "^5.3.1",
     "astro": "^7.5.2",
     "astro-mermaid": "^2.2.2",
     "mermaid": "^11.17.2",

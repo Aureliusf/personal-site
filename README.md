@@ -70,3 +70,20 @@ LiteLLM key used by a machine that already has a `t3` source, or its tokens coun
 
 Add `--publish` to commit the file straight to `main` on GitHub instead, which
 deploys the site. The file must already exist there.
+
+## The sky
+
+The home page draws the coast of Asturias in WebGL, from the sea looking south, with a few Optimist dinghies racing
+round two buoys. The light is the sun's at the current hour in Miami. `src/scripts/sky/` holds the sun position, the
+colours by hour, the shader, the fleet and the page controller. `fleet.ts` builds the boats, works out their course and
+sail trim from the time alone, and draws them upright and mirrored into a texture that the shader lays into the scene.
+Three scripts make the assets, and their output is committed:
+
+- `node scripts/sky/bake-clouds.mjs` grows and lights the clouds into `static/sky/clouds.webp`.
+- `node scripts/sky/bake-coast.mjs` raises, erodes and lights the cliffs, the sierra and the Picos de Europa into
+  `static/sky/coast.webp`. Add `--draft --preview out.png` to look at a quick version. If the villages move, copy the
+  house positions it prints into `fleet.ts`, where their windows are lit.
+- `node scripts/sky/stills.mjs` renders the fallback stills, the strips on inner pages and the share image. It needs
+  `CHROMIUM` and `PUPPETEER` set to a Chromium binary and a `puppeteer-core` folder. Rerun it after changing the
+  shader, the palette, the fleet, the clouds or the coast. `--sheet --time=0,5,10` makes a contact sheet of
+  the boats going round.
