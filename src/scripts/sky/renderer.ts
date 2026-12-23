@@ -22,6 +22,25 @@ const smooth = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** How far past the edge the sun stands, in screen heights. Clears the disc and the bright part of its glow. */
+const OUTSIDE = 0.17;
+/**
+ * Where the sun stands across the picture, 0 to 1 inside it. Looking south, it comes up on the left
+ * and goes down on the right. The hero text hangs in the sky between the mountains and the top edge,
+ * so the sun never climbs or sinks through that band where there is text. It rises just outside the
+ * left edge and only moves in once it is far above the top. In the afternoon a wide picture has open
+ * sky on the right and keeps its sun; a narrow one lets it down past the right edge, and it comes in
+ * low, behind the cloud.
+ */
+export function sunAcross({ alt, rising, day, strip }: Pick<Frame, 'alt' | 'rising' | 'day' | 'strip'>, aspect: number) {
+  const across = 0.105 + 0.86 * Math.min(1.03, Math.max(-0.03, day));
+  if (strip) return across;
+  const out = OUTSIDE / aspect, below = 1 - smooth(17, 30, alt);
+  return rising
+    ? across + (-out - across) * below
+    : across + (1 + out - across) * below * smooth(5.2, 9, alt) * (1 - smooth(0.9, 1.15, aspect));
+}
+
 export function createSky(canvas: HTMLCanvasElement, clouds: TexImageSource, coast: TexImageSource) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
   if (!gl) return null;
@@ -69,8 +88,7 @@ export function createSky(canvas: HTMLCanvasElement, clouds: TexImageSource, coa
       const sun = smooth(-9, -5, frame.alt);
       const horizonY = frame.strip ? 0.2 : 0.275 - 0.005 * wide;
       const moon = frame.strip ? [0.36, 0.56] : [0.84 - 0.35 * wide, 0.5 + 0.06 * wide];
-      // Looking south: the sun comes up on the left and goes down on the right.
-      const sunX = 0.105 + 0.86 * Math.min(1.03, Math.max(-0.03, frame.day));
+      const sunX = sunAcross(frame, aspect);
       const usesSun = frame.alt > -9;
 
       const lamp = [usesSun ? sunX : moon[0], usesSun ? 0.012 + frame.alt * 0.0165 + 0.008 * Math.max(0, frame.alt - 7) ** 1.9 : moon[1]];
