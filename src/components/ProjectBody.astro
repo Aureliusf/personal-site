@@ -1,0 +1,109 @@
+---
+// What a project shows once it is open, on the home page and on /projects.
+import type { ProjectView } from '../data/project-views';
+import Mini from './Mini.astro';
+
+interface Props {
+  project: ProjectView;
+}
+
+const { project } = Astro.props;
+// The full-size captures behind the small WebP previews, fetched only when one is enlarged.
+const FULL: Record<string, string> = {
+  'saradm.com': '/images/saradm-preview.png',
+  ResumeQuiver: '/images/resumequiver-preview.png',
+};
+const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', rel: 'noopener noreferrer' });
+---
+
+<div class="project">
+  <div class="lead">
+    <slot />
+    <p>{project.description}</p>
+  </div>
+
+  <div class="model">
+    {project.mini && <Mini kind={project.mini} />}
+    {project.image && (
+      <button type="button" class="zoomable shot" data-full={FULL[project.name]} aria-label={`Enlarge the ${project.name} screenshot`}>
+        <img src={project.image.src} alt={project.image.alt} width={project.image.width} height={project.image.height} loading="lazy" decoding="async" />
+      </button>
+    )}
+  </div>
+
+  <div class="rest">
+    <dl>{project.notes.map(({ term, text }) => <div><dt>{term}</dt><dd>{text}</dd></div>)}</dl>
+    {project.technologies && <p class="fine">{project.technologies.join(', ')}</p>}
+    {project.context && <p class="fine">{project.context}</p>}
+    {project.visibility === 'private' && <p class="fine">Private, so there is no public code or demo.</p>}
+    {project.links && (
+      <p class="links">
+        {project.links.map(({ label, url }) => <a class="link" href={url} {...attrs(url)}>{label}<span class="sr-only"> for {project.name}</span></a>)}
+      </p>
+    )}
+  </div>
+</div>
+
+<script>
+  import '../scripts/zoom';
+</script>
+
+<style>
+  .shot {
+    overflow: hidden;
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
+  .shot img {
+    width: 100%;
+    height: auto;
+  }
+
+  .project {
+    display: grid;
+    gap: 1.25rem;
+    font-size: 1rem;
+    color: var(--text-secondary);
+  }
+
+  .model {
+    min-width: 0;
+  }
+
+  @media (min-width: 60em) {
+    .project {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-rows: auto 1fr;
+      gap: 1rem 4rem;
+    }
+
+    .model {
+      grid-area: 1 / 2 / 3 / 3;
+    }
+  }
+
+  dl {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0 0 1.125rem;
+  }
+
+  dt {
+    font-weight: 600;
+    letter-spacing: -0.008em;
+    color: var(--text-primary);
+  }
+
+  .fine {
+    font-size: 0.9375rem;
+    color: var(--text-muted);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-top: 0.875rem;
+  }
+</style>

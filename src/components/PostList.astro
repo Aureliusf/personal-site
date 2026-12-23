@@ -1,0 +1,190 @@
+---
+// Posts as rows, with one picture beside them that belongs to the row you are on.
+// The slot is the heading of the left side.
+import type { CollectionEntry } from 'astro:content';
+import PostArt from './PostArt.astro';
+
+interface Props {
+  posts: CollectionEntry<'posts'>[];
+  /** Put the year in its own column, once per year. */
+  years?: boolean;
+  class?: string;
+}
+
+const { posts, years = false, class: name } = Astro.props;
+const year = (post?: CollectionEntry<'posts'>) => post?.data.date.getUTCFullYear();
+const format = (date: Date) =>
+  date.toLocaleDateString('en-US', { month: 'short', ...(years ? { day: 'numeric' } : { year: 'numeric' }), timeZone: 'UTC' });
+---
+
+<div class:list={['list', name]} data-posts>
+  <div class="side">
+    <slot />
+    <div class="card" aria-hidden="true" data-post={`/posts/${posts[0].id}`}><PostArt slug={posts[0].id} /></div>
+  </div>
+  <div class:list={['rows', { years }]}>
+    {posts.map((post, i) => (
+      <a href={`/posts/${post.id}`} class:list={['post-row', { first: years && i > 0 && year(post) !== year(posts[i - 1]) }]}>
+        {years && <span class="year">{year(post) !== year(posts[i - 1]) && year(post)}</span>}
+        <span class="title">{post.data.title}</span>
+        <span class="about">{post.data.description}</span>
+        <time datetime={post.data.date.toISOString()}>{format(post.data.date)}</time>
+        <template><PostArt slug={post.id} /></template>
+      </a>
+    ))}
+  </div>
+</div>
+
+<script>
+  import '../scripts/posts';
+</script>
+
+<style>
+  .card {
+    display: none;
+  }
+
+  .rows {
+    position: relative;
+    z-index: 0;
+    margin-top: 0.75rem;
+  }
+
+  .post-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.125rem 1.5rem;
+    padding-block: 0.875rem;
+  }
+
+  .post-row::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -0.875rem;
+    border-radius: 10px;
+    background: var(--bg-secondary);
+    opacity: 0;
+    transition: opacity var(--fade);
+  }
+
+  .post-row:focus-visible {
+    outline: none;
+  }
+
+  .post-row:focus-visible::before {
+    opacity: 1;
+    outline: 2px solid var(--accent);
+  }
+
+  @media (hover: hover) {
+    .post-row:hover::before {
+      opacity: 1;
+    }
+  }
+
+  .title {
+    width: fit-content;
+    font-weight: 600;
+    line-height: 1.5rem;
+    letter-spacing: -0.008em;
+    text-wrap: pretty;
+  }
+
+  .about {
+    grid-column: 1;
+    max-width: 38rem;
+    font-size: 0.9875rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+    text-wrap: pretty;
+  }
+
+  time {
+    grid-area: 1 / 2;
+    font-size: 0.9375rem;
+    line-height: 1.5rem;
+    color: var(--text-muted);
+  }
+
+  .year {
+    font-weight: 600;
+    line-height: 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .years .post-row {
+    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  }
+
+  .years :is(.title, .about) {
+    grid-column: 2;
+  }
+
+  .years time {
+    grid-area: 1 / 3;
+  }
+
+  .years .first {
+    margin-top: 1.75rem;
+  }
+
+  @media (max-width: 40em) {
+    .post-row,
+    .years .post-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.125rem;
+    }
+
+    .rows :is(.title, .about, time, .year) {
+      grid-area: auto;
+    }
+
+    .year:empty,
+    .brief .about {
+      display: none;
+    }
+
+    .year {
+      margin-bottom: 0.5rem;
+      font-size: 1.25rem;
+    }
+  }
+
+  @media (min-width: 60em) {
+    .list {
+      display: grid;
+      grid-template-columns: minmax(0, 3.5fr) minmax(0, 8.5fr);
+      gap: 3rem;
+    }
+
+    .rows {
+      margin-top: -0.875rem;
+    }
+
+    .side {
+      position: relative;
+    }
+
+    .card {
+      position: relative;
+      display: grid;
+      margin-top: 1.5rem;
+      border-radius: 14px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      background: var(--bg-secondary);
+      box-shadow: 0 0 0 1px var(--border);
+    }
+
+    /* Pictures stack while one fades over the other. */
+    .card :global(.art) {
+      grid-area: 1 / 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+    }
+  }
+</style>

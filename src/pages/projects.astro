@@ -1,118 +1,121 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import OpenSource from '../components/OpenSource.astro';
+import ProjectBody from '../components/ProjectBody.astro';
 import { profile } from '../data/agent-profile';
-
-const externalAttrs = (url?: string) =>
-  url?.startsWith('/') ? {} : { target: '_blank', rel: 'noopener noreferrer' };
-
-// Titles and screenshots open the on-site case study when there is one.
-const projects = profile.projects.map((project) => ({
-  ...project,
-  primaryUrl: (project.links?.find((link) => link.url.startsWith('/')) ?? project.links?.[0])?.url,
-}));
+import { projects } from '../data/project-views';
 ---
 
 <BaseLayout
   title="Projects | Aurelio Florez"
-  description="Projects by Aurelio Florez: AI and ERP automation, self-hosted infrastructure, web apps, and open-source work, with measured results."
+  description="Engineering projects by Aurelio Florez: agent infrastructure, MCP servers, evals, formal verification, web apps, and open-source debugging."
 >
-  <section class="mb-8 pb-6 border-b border-[var(--border)]">
-    <h1 class="text-2xl font-semibold mb-3 text-[var(--text-primary)]">
-      <span class="radar-name">Projects</span>
-    </h1>
-    <p class="text-[var(--text-muted)] text-sm max-w-2xl">
-      AI and ERP automation, infrastructure, web apps, and open-source work. Projects marked
-      private have no public code or demo to link to.
-    </p>
-  </section>
-
-  <div class="space-y-4">
-    {projects.map((project) => (
-      <article class="content-block grid grid-cols-1 md:grid-cols-5 gap-4 md:gap-6">
-        <div class="md:col-span-3 min-w-0">
-          {project.visibility === 'private' && (
-            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2 font-mono text-xs text-[var(--text-muted)]">
-              <span class="px-2 py-0.5 border border-[var(--border-strong)] text-[var(--text-secondary)]">Private</span>
-              {project.context && <span>{project.context}</span>}
-            </p>
-          )}
-
-          <h2 class="text-lg font-semibold mb-2 text-[var(--text-primary)]">
-            {project.primaryUrl ? (
-              <a
-                href={project.primaryUrl}
-                class="link-underline text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors"
-                {...externalAttrs(project.primaryUrl)}
-              >
-                {project.name}
-              </a>
-            ) : (
-              project.name
-            )}
-          </h2>
-
-          <p class="text-[var(--text-secondary)] text-sm leading-relaxed">{project.description}</p>
-
-          {project.image && (
-            <ul class="list-disc pl-4 mt-4 space-y-1.5 text-sm leading-relaxed text-[var(--text-secondary)] marker:text-[var(--accent-amber)]">
-              {project.evidence.map((item) => <li>{item}</li>)}
-            </ul>
-          )}
-
-          {project.technologies && (
-            <ul class="flex flex-wrap gap-1.5 mt-3" aria-label="Technologies">
-              {project.technologies.map((tech) => <li class="tag">{tech}</li>)}
-            </ul>
-          )}
-
-          {project.links && (
-            <ul class="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-sm" aria-label="Links">
-              {project.links.map((link) => (
-                <li>
-                  <a href={link.url} class="link-emerald" {...externalAttrs(link.url)}>
-                    {link.label}<span class="sr-only"> for {project.name}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div class="md:col-span-2 min-w-0 pt-4 md:pt-0 md:pl-6 border-t md:border-t-0 md:border-l border-[var(--border)]">
-          {project.image ? (
-            <a href={project.primaryUrl} class="block" {...externalAttrs(project.primaryUrl)}>
-              <img
-                src={project.image.src}
-                alt={project.image.alt}
-                width={project.image.width}
-                height={project.image.height}
-                class="w-full h-auto border border-[var(--border)]"
-                loading="lazy"
-                decoding="async"
-              />
-            </a>
-          ) : (
-            <ul class="list-disc pl-4 space-y-1.5 text-sm leading-relaxed text-[var(--text-secondary)] marker:text-[var(--accent-amber)]">
-              {project.evidence.map((item) => <li>{item}</li>)}
-            </ul>
-          )}
-        </div>
-      </article>
-    ))}
-
-    <a
-      href={profile.links.github}
-      target="_blank"
-      rel="noopener noreferrer"
-      class="content-block card-hover group flex items-center gap-3"
-    >
-      <svg class="w-5 h-5 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--accent)] transition-colors" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-      </svg>
-      <span class="text-sm font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors">
-        More on GitHub
-      </span>
-      <span class="ml-auto text-xs text-[var(--text-muted)]">github.com/aureliusf</span>
-    </a>
+  <div class="top">
+    <div>
+      <h1 class="page-title">Projects</h1>
+      <p class="page-intro">
+        The decisions, tests and failures behind what I’ve built. The small models are there to be poked: they show how a
+        system behaves, not its real records.
+      </p>
+    </div>
+    <nav aria-label="Projects on this page">
+      <ul>
+        {projects.map(({ id, name, line }) => <li><a href={`#${id}`}><strong>{name}</strong><span>{line}</span></a></li>)}
+        <li><a href="#open-source"><strong>Open source</strong><span>Two Hermes Agent stories and four small repos</span></a></li>
+      </ul>
+    </nav>
   </div>
+
+  {projects.map((project) => (
+    <article>
+      <ProjectBody project={project}>
+        <h2 id={project.id}>{project.name}</h2>
+        <p class="line">{project.line}</p>
+      </ProjectBody>
+    </article>
+  ))}
+
+  <OpenSource full />
+
+  <p class="more">
+    There is more on <a class="link" href={profile.links.github} target="_blank" rel="noopener noreferrer">GitHub</a>, and
+    longer write-ups of some of these under <a class="link" href="/archives">Writing</a>.
+  </p>
 </BaseLayout>
+
+<style>
+  nav {
+    margin-top: 2rem;
+  }
+
+  nav a {
+    display: grid;
+    padding-block: 0.4375rem;
+    line-height: 1.5rem;
+  }
+
+  nav strong {
+    font-weight: 600;
+    letter-spacing: -0.008em;
+    text-decoration: underline 1px transparent;
+    text-underline-offset: 0.22em;
+    transition: text-decoration-color var(--fade);
+  }
+
+  nav a:hover strong {
+    text-decoration-color: currentColor;
+  }
+
+  nav span {
+    font-size: 0.9875rem;
+    color: var(--text-muted);
+  }
+
+  article {
+    margin-top: 6.5rem;
+  }
+
+  h2 {
+    font-size: 1.625rem;
+    color: var(--text-primary);
+    letter-spacing: -0.022em;
+    scroll-margin-top: 12vh;
+  }
+
+  .line {
+    margin: 0.25rem 0 1.125rem;
+    color: var(--text-muted);
+  }
+
+  .more {
+    margin-top: 6.5rem;
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 40em) {
+    article {
+      margin-top: 4rem;
+    }
+
+    nav span {
+      display: none;
+    }
+  }
+
+  @media (min-width: 60em) {
+    .top {
+      display: grid;
+      grid-template-columns: minmax(0, 3.5fr) minmax(0, 8.5fr);
+      gap: 3rem;
+    }
+
+    nav {
+      margin-top: 0.125rem;
+    }
+
+    nav a {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      gap: 1.5rem;
+    }
+  }
+</style>

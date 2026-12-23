@@ -1,0 +1,136 @@
+---
+// One drawing per post, used as the hover preview and as the cover. Each is a diagram of what the
+// post is about, and any number in one comes from the post itself.
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+// firecrawl-vs-playwright: average total tokens per session, one dot per 1,000.
+const sessions = [
+  { label: 'With Playwright', tokens: 59274, x: 60, fill: 'fi' },
+  { label: 'Without browser', tokens: 42792, x: 350, fill: 'fa' },
+];
+
+const images: Record<string, string> = {
+  'saradmcom-fashion-portfolio-site': '/images/webp/saradm-preview.webp',
+  resumequiver: '/images/webp/resumequiver.webp',
+};
+const image = images[slug];
+---
+
+{image && <img class="art" src={image} alt="" width="800" height="481" decoding="async" />}
+
+{slug === 'firecrawl-vs-playwright' && (
+  <svg class="art" viewBox="0 0 640 360" aria-hidden="true">
+    {sessions.map(({ label, tokens, x, fill }) => (
+      <g>
+        {range(Math.round(tokens / 1000)).map((i) => (
+          <circle class={fill} cx={x + 8 + (i % 10) * 23} cy={222 - Math.floor(i / 10) * 29} r="7.5" />
+        ))}
+        <text class="ink" x={x} y="272" font-size="22">{tokens.toLocaleString('en-US')}</text>
+        <text x={x} y="300">{label}</text>
+      </g>
+    ))}
+    <text x="580" y="336" text-anchor="end" style="font-size:16px">Average tokens per session, one dot per 1,000</text>
+  </svg>
+)}
+
+{/* Ranks 3 to 6 after 1. e4 e5 2. f4, the King's Gambit. */}
+{slug === 'prompt-chess' && (
+  <svg class="art" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <path id="pawn" d="M0-31a14 14 0 0 1 8.5 25.1H12v6H7.600c1 11 5 18 12.4 24V32h-40v-7.900C-12.6 18.1-8.6 11-7.6 .100H-12v-6h3.500A14 14 0 0 1 0-31Z" />
+    </defs>
+    {range(5).flatMap((row) => range(8).map((col) => <rect class={(row + col) % 2 ? 'f2' : 'f0'} x={col * 80} y={row * 80 - 20} width="80" height="80" opacity={(row + col) % 2 ? 0.55 : 1} />))}
+    <rect class="fa" x="400" y="140" width="80" height="80" opacity="0.22" />
+    <use href="#pawn" class="fi" x="360" y="100" />
+    <use href="#pawn" x="360" y="180" fill="var(--surface)" stroke="var(--text-primary)" stroke-width="2.5" />
+    <use href="#pawn" x="440" y="180" fill="var(--surface)" stroke="var(--text-primary)" stroke-width="2.5" />
+  </svg>
+)}
+
+{slug === 'markdown2paper' && (
+  <svg class="art" viewBox="0 0 640 360" aria-hidden="true">
+    <g class="f2">
+      <path d="M70 92h6v-8h5v8h8v-8h5v8h6v5h-6v8h6v5h-6v8h-5v-8h-8v8h-5v-8h-6v-5h6v-8h-6Zm11 5v8h8v-8Z" />
+      <rect x="112" y="95" width="120" height="13" rx="6.5" />
+      {[0, 1, 2, 3, 5, 6, 7].map((i) => <rect x="70" y={140 + i * 22} width={[190, 206, 172, 98, 200, 184, 120][i > 3 ? i - 1 : i]} height="8" rx="4" />)}
+    </g>
+    <path class="sa" d="M306 184h32m-9-9 9 9-9 9" stroke-linecap="round" stroke-linejoin="round" />
+    <g transform="translate(376 36)">
+      <rect class="fs" width="212" height="288" rx="5" stroke="var(--border)" />
+      <rect class="fi" x="62" y="38" width="88" height="8" rx="4" />
+      {range(8).map((i) => <rect class="f2" x={i % 4 === 0 ? 48 : 32} y={68 + i * 22} width={(i % 4 === 0 ? 132 : 148) - (i % 4 === 3 ? 62 : 0)} height="6" rx="3" />)}
+      <path d="M32 0v288M180 0v288M0 30h212M0 254h212" stroke="var(--accent)" stroke-width="1" stroke-dasharray="3 4" fill="none" />
+    </g>
+  </svg>
+)}
+
+{slug === 'nixos-fixing-unstable-packages' && (
+  <svg class="art" viewBox="0 0 640 360" aria-hidden="true">
+    <text x="60" y="76">opencode</text>
+    <path class="s1" d="M60 112H580" />
+    {['v1.1.53', 'v1.1.54'].map((v, i) => (
+      <g>
+        <circle class={i ? 'fa' : 'f2'} cx={250 + i * 210} cy="112" r="9" />
+        <text class={i ? 'ink' : ''} x={250 + i * 210} y="84" text-anchor="middle">{v}</text>
+      </g>
+    ))}
+    <text x="60" y="296">nixpkgs</text>
+    <path class="s1" d="M60 252H250" />
+    <path class="s1" d="M250 252H580" stroke-dasharray="2 9" stroke-linecap="round" />
+    <circle class="f2" cx="250" cy="252" r="9" />
+    <text x="250" y="296" text-anchor="middle">v1.1.53</text>
+    <path class="sa" d="M460 121C460 200 400 252 352 252" />
+    <circle cx="340" cy="252" r="10" fill="var(--bg-secondary)" stroke="var(--accent)" stroke-width="2.5" />
+    <text class="ink" x="360" y="296">your flake</text>
+  </svg>
+)}
+
+{slug === 'nixos' && (
+  <svg class="art" viewBox="0 0 640 360" aria-hidden="true">
+    {[
+      { x: 196, y: 48, w: 384, h: 264, c: 'f1', label: 'nixOS' },
+      { x: 330, y: 92, w: 226, h: 176, c: 'fs', label: 'Docker' },
+    ].map(({ x, y, w, h, c, label }) => (
+      <g>
+        <rect class={c} x={x} y={y} width={w} height={h} rx="14" />
+        <text x={x + 18} y={y + 31}>{label}</text>
+      </g>
+    ))}
+    <path class="sa" d="M56 196H404" stroke-linecap="round" />
+    <circle class="fa" cx="56" cy="196" r="8" />
+    <rect class="fi" x="256" y="152" width="12" height="38" rx="3" />
+    <rect class="fi" x="256" y="202" width="12" height="38" rx="3" />
+    <text x="262" y="270" text-anchor="middle">nginx</text>
+    <path class="sw" d="M56 252H150m-14-14 28 28m0-28-28 28" transform="translate(0 0)" stroke-linecap="round" />
+    <rect class="fi" x="404" y="162" width="96" height="68" rx="12" />
+    <text x="452" y="203" text-anchor="middle" style="fill:var(--bg-primary);font-weight:600;font-size:23px">n8n</text>
+  </svg>
+)}
+
+{slug === 'tunneling-solutions' && (
+  <svg class="art" viewBox="0 0 640 360" aria-hidden="true">
+    <rect class="f1" x="292" y="0" width="56" height="360" />
+    {['Tailscale', 'SSH', 'Serveo', 'Cloudflare'].map((name, i) => (
+      <g>
+        <rect class="f0" x="291" y={65 + i * 72} width="58" height="22" />
+        <path class={i === 0 ? 'sa' : 's1'} d={`M84 ${76 + i * 72}H440`} stroke-dasharray={i === 2 ? '3 9' : undefined} stroke-linecap="round" />
+        <circle class={i === 0 ? 'fa' : 'fi'} cx="76" cy={76 + i * 72} r="8" />
+        {i === 3 && <circle cx="320" cy={76 + i * 72} r="8" fill="var(--bg-secondary)" stroke="var(--text-primary)" stroke-width="2.5" />}
+        <text class="ink" x="460" y={82 + i * 72}>{name}</text>
+      </g>
+    ))}
+  </svg>
+)}
+
+{slug === 'spotify-analyzer' && (
+  <svg class="art" viewBox="0 0 640 360" aria-hidden="true">
+    {range(5).map((i) => <circle class="s1" cx="320" cy="180" r={44 + i * 26} />)}
+    <path class="sa" d="M320 180 L320 102 L432 144 L384 268 L262 260 L198 140 Z" fill="var(--accent)" fill-opacity="0.14" stroke-linejoin="round" />
+    <circle class="fi" cx="320" cy="180" r="7" />
+  </svg>
+)}

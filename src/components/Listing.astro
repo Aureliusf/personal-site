@@ -1,0 +1,356 @@
+---
+// Real code from public repos. Pick a case and the lines that run in it stand out, in order.
+// Radio buttons and CSS do the work, so it needs no JavaScript; the script only slides the pill.
+import { listings } from '../data/listings';
+
+const level = (text: string, unit: number) => (text.length - text.trimStart().length) / unit;
+// One rule per case: its lines light up one after another, everything else steps back.
+const rules = listings
+  .flatMap(({ id, cases }) =>
+    cases.map((one) => {
+      const here = `.listing:has(#${id}-${one.id}:checked)`;
+      return `${here} .${id}-${one.id}{--on:1;transition-delay:calc(var(--${one.id})*24ms)}${here} [data-say="${id}-${one.id}"]{display:block}${here} [for="${id}-${one.id}"]{--chosen:1}`;
+    }),
+  )
+  .concat(listings.map(({ id }) => `.listing:has(#show-${id}:checked) [data-panel="${id}"]{visibility:visible}.listing:has(#show-${id}:checked) [for="show-${id}"]{--chosen:1}`))
+  .join('');
+---
+
+<section class="listing" aria-label="Code from my public repos">
+  <fieldset class="tabs">
+    <legend class="sr-only">Which code to show</legend>
+    <span class="pill" aria-hidden="true"></span>
+    {listings.map(({ id, name }, i) => (
+      <span class="tab"><input class="sr-only" type="radio" name="show" id={`show-${id}`} checked={i === 0} /><label for={`show-${id}`}>{name}</label></span>
+    ))}
+  </fieldset>
+  <p class="hint">Real code from my repos. Pick a case to see which lines run.</p>
+
+  <div class="panels">
+    {listings.map(({ id, title, language, repo, file, url, unit, lines, cases }) => (
+      <div class="panel" data-panel={id}>
+        <h2>{title}</h2>
+        <fieldset class="cases">
+          <legend class="sr-only">What happens</legend>
+          {cases.map((one, i) => (
+            <span><input class="sr-only" type="radio" name={`case-${id}`} id={`${id}-${one.id}`} checked={i === 0} /><label for={`${id}-${one.id}`}>{one.name}</label></span>
+          ))}
+        </fieldset>
+        <pre class="code" translate="no"><code>{lines.map((line) => {
+          if (!line) return <span class="gap" aria-hidden="true">…</span>;
+          const [number, text] = line;
+          if (!text.trim()) return <span class="blank" />;
+          const steps = cases.flatMap((one) => {
+            const at = one.runs.indexOf(number);
+            return at < 0 ? [] : [{ id: one.id, at }];
+          });
+          return (
+            <span
+              class:list={['l', steps.map((step) => `${id}-${step.id}`)]}
+              style={`--level:${level(text, unit)};${steps.map((step) => `--${step.id}:${step.at}`).join(';')}`}
+            ><i aria-hidden="true">{number}</i><span>{text.trim()}</span></span>
+          );
+        })}</code></pre>
+        <div class="foot">
+          <div aria-live="polite">
+            {cases.map((one) => (
+              <p data-say={`${id}-${one.id}`}>
+                {one.say}
+                {one.test && <span class="test">{language === 'Lean 4' ? 'Proved by' : 'Covered by'} <code>{one.test}</code></span>}
+              </p>
+            ))}
+          </div>
+          <a class="link" href={url} target="_blank" rel="noopener noreferrer">{language}, from {repo}<span class="sr-only">: {file}</span></a>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style is:inline set:html={rules}></style>
+
+<script>
+  import { follow } from '../scripts/pill';
+
+  const tabs = document.querySelector<HTMLElement>('.listing .tabs')!;
+  tabs.addEventListener('change', follow(tabs, () => tabs.querySelector<HTMLElement>('input:checked + label')));
+  tabs.dataset.live = 'true';
+</script>
+
+<style>
+  .listing {
+    min-width: 0;
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .tabs {
+    position: relative;
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--bg-tertiary);
+  }
+
+  .tab {
+    display: contents;
+  }
+
+  .tabs label {
+    position: relative;
+    padding: 0.375rem 0.875rem;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: color var(--fade);
+  }
+
+  .tabs :is(label:hover, input:checked + label) {
+    color: var(--text-primary);
+  }
+
+  .tabs:not([data-live]) input:checked + label {
+    background: var(--pill);
+  }
+
+  .pill {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 8px;
+    background: var(--pill);
+    box-shadow: 0 1px 2px rgb(20 40 60 / 0.14);
+  }
+
+  .tabs[data-live] .pill {
+    display: block;
+  }
+
+  input:focus-visible + label {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .hint {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+
+  /* The panels lie on top of each other, so changing the code never moves the page. */
+  .panels {
+    display: grid;
+    margin-top: 1rem;
+  }
+
+  .panel {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    visibility: hidden;
+  }
+
+  h2 {
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    letter-spacing: -0.012em;
+  }
+
+  .cases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 1.25rem;
+    margin-top: 0.25rem;
+    font-size: 0.9375rem;
+  }
+
+  .cases label {
+    display: block;
+    padding-block: 0.25rem;
+    color: var(--text-muted);
+    text-decoration: underline 1.5px transparent;
+    text-underline-offset: 0.35em;
+    cursor: pointer;
+    transition:
+      color var(--fade),
+      text-decoration-color var(--fade);
+  }
+
+  .cases label:hover {
+    color: var(--text-primary);
+  }
+
+  .cases input:checked + label {
+    color: var(--text-primary);
+    text-decoration-color: var(--accent);
+  }
+
+  .code {
+    margin: 0.75rem 0 0;
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    line-height: 1.21875rem;
+    white-space: normal;
+  }
+
+  .code code {
+    display: block;
+    font: inherit;
+  }
+
+  .l {
+    --on: 0;
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    color: color-mix(in srgb, var(--text-primary) calc(var(--on) * 100%), var(--text-muted));
+    transition: color 0.18s;
+  }
+
+  .l i {
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    user-select: none;
+  }
+
+  /* A mark in the gutter for each line that ran. */
+  .l::before {
+    content: '';
+    position: absolute;
+    top: 0.4375rem;
+    left: 1.9375rem;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    scale: var(--on);
+    transition: scale var(--snap);
+    transition-delay: inherit;
+  }
+
+  .l > span {
+    padding-left: calc(var(--level) * var(--indent, 4ch) + 2ch);
+    text-indent: -2ch;
+    font-weight: calc(400 + var(--on) * 120);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .blank {
+    display: block;
+    height: 0.5rem;
+  }
+
+  .gap {
+    display: block;
+    padding-left: 2.75rem;
+    color: var(--text-muted);
+  }
+
+  .foot {
+    margin-top: 0.875rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+
+  .foot > div {
+    min-height: 3.25lh;
+  }
+
+  .foot p {
+    display: none;
+    text-wrap: pretty;
+  }
+
+  .test {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--text-muted);
+  }
+
+  .test code {
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 40em) {
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+    }
+
+    .tabs label {
+      padding: 0.625rem 0.25rem;
+      text-align: center;
+    }
+
+    .cases label {
+      padding-block: 0.5rem;
+    }
+
+    .code {
+      --indent: 1.5ch;
+      font-size: 0.75rem;
+      line-height: 1.125rem;
+    }
+
+    .l {
+      grid-template-columns: 2.5rem minmax(0, 1fr);
+    }
+
+    .l::before {
+      left: 1.75rem;
+    }
+
+    .cases {
+      column-gap: 1rem;
+      font-size: 0.875rem;
+    }
+
+    .foot > div {
+      min-height: 4.5lh;
+    }
+
+    .test code {
+      display: block;
+      font-size: 0.75rem;
+    }
+
+    .foot a {
+      display: inline-block;
+      margin-top: 0.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .l,
+    .l::before {
+      transition: none !important;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .tabs input:checked + label {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
+</style>

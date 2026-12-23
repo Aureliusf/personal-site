@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { absoluteUrl, profile } from '../data/agent-profile';
+import { absoluteUrl, evidenceOf, profile, type AgentProject } from '../data/agent-profile';
 
 const postUrl = (post: CollectionEntry<'posts'>) => absoluteUrl(`/posts/${post.id}`);
 const resolveLink = (url: string) => (url.startsWith('/') ? absoluteUrl(url) : url);
@@ -23,7 +23,7 @@ ${item.highlights.map((highlight) => `- ${highlight}`).join('\n')}`,
     )
     .join('\n\n');
 
-  const projectSections = profile.projects
+  const describe = (projects: readonly AgentProject[]) => projects
     .map((project) => {
       const links = project.links
         ?.map((link) => `[${link.label}](${resolveLink(link.url)})`)
@@ -37,7 +37,7 @@ ${item.highlights.map((highlight) => `- ${highlight}`).join('\n')}`,
         .filter(Boolean)
         .join('\n');
 
-      return `### ${project.name}\n\n${project.description}\n\n${metadata}\n\n${project.evidence
+      return `### ${project.name}\n\n${project.description}\n\n${metadata}\n\n${evidenceOf(project)
         .map((evidence) => `- ${evidence}`)
         .join('\n')}`;
     })
@@ -86,9 +86,13 @@ ${profile.principles.map((item) => `- ${item}`).join('\n')}
 
 ${experienceSections}
 
-## Selected projects and open-source work
+## Selected projects
 
-${projectSections}
+${describe(profile.projects)}
+
+## Open-source work
+
+${describe(profile.openSource)}
 
 ## Education
 

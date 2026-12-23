@@ -1,189 +1,368 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PostPreview from '../components/PostPreview.astro';
-import AboutContent from '../components/AboutContent.astro';
-import { getCollection, type CollectionEntry } from 'astro:content';
+import Icon from '../components/Icon.astro';
+import Listing from '../components/Listing.astro';
+import OpenSource from '../components/OpenSource.astro';
+import PostList from '../components/PostList.astro';
+import ProjectBody from '../components/ProjectBody.astro';
+import { profile } from '../data/agent-profile';
+import { projects } from '../data/project-views';
 
-const allPosts = (await getCollection('posts')).sort(
-  (a: CollectionEntry<'posts'>, b: CollectionEntry<'posts'>) =>
-    b.data.date.valueOf() - a.data.date.valueOf()
-);
-
-const featuredPosts = allPosts
-  .filter((post: CollectionEntry<'posts'>) => post.data.featured)
-  .slice(0, 4);
-
-const featuredPostData = featuredPosts.map((post: CollectionEntry<'posts'>) => {
-  const year = post.data.date.getUTCFullYear();
-  const tags = post.data.tags || [];
-  const techStack = tags.slice(0, 3).join(' + ');
-  const meta = `${year} ${techStack ? '· ' + techStack : ''}`;
-  return {
-    slug: post.id,
-    title: post.data.title,
-    meta: meta,
-    highlight: post.data.highlight,
-    github: post.data.github
-  };
-});
-
-const featuredSlugs = new Set(featuredPosts.map((p: CollectionEntry<'posts'>) => p.id));
-const recentPosts = allPosts
-  .slice(0, 10);
-
-const allTags = allPosts
-  .flatMap((post: CollectionEntry<'posts'>) => post.data.tags || [])
-  .filter((tag): tag is string => tag !== null && tag !== undefined)
-  .filter((tag) => tag !== 'featured');
-
-const tagCounts = allTags.reduce((acc, tag) => {
-  acc[tag] = (acc[tag] || 0) + 1;
-  return acc;
-}, {} as Record<string, number>);
-
-const uniqueTags = Object.entries(tagCounts)
-  .sort((a, b) => b[1] - a[1])
-  .slice(0, 10)
-  .map(([tag]) => tag);
+const posts = (await getCollection('posts')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 5);
+const [university] = profile.education;
+const past = [
+  ...profile.experience.map(({ organization, role, dates, summary }) => ({ name: organization, detail: role, dates, summary })),
+  { name: university.school, detail: `${university.degree}, ${university.detail}`, dates: university.dates, summary: undefined },
+];
+const external = { target: '_blank', rel: 'noopener noreferrer' };
 ---
 
-<BaseLayout title="Aurelio Florez | AI and Operations Engineer">
-  <section class="mb-12 pb-8 border-b border-[var(--border)]">
-    <div >
-      <h1 class="text-2xl font-semibold mb-4 text-[var(--text-primary)]">
-        <span class="radar-name">Aurelio Florez</span>
-      </h1>
-      <AboutContent compact={true} />
+<BaseLayout title="Aurelio Florez | Software engineer">
+  <section class="intro">
+    <div class="who">
+      <h1>I’m Aurelio Florez, a software engineer in Miami. <span>I build infrastructure, tools and evals for AI agents.</span></h1>
+      <p>
+        I run a homelab where five agents share one gateway. I’ve built an MCP server, web apps and developer tools, and
+        I debug the open-source software I depend on. I study computer science at FIU and I’m open to AI, backend, infrastructure and
+        forward-deployed roles.
+      </p>
+      <div class="contact">
+        <span class="mail">
+          <a class="link" href={`mailto:${profile.email}`}>{profile.email}</a>
+          <button type="button" data-copy={profile.email} aria-label="Copy email address"><Icon name="copy" /><Icon name="check" /></button>
+        </span>
+        <a class="link" href="/resume.pdf">Resume</a>
+        <a class="link" href={profile.links.github} {...external}>GitHub</a>
+        <a class="link" href={profile.links.linkedin} {...external}>LinkedIn</a>
+      </div>
+    </div>
+    <Listing />
+  </section>
+
+  <section>
+    <OpenSource />
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Projects</h2><a class="link" href="/projects">Projects in detail</a></div>
+    <div class="projects">
+      {projects.map((project, i) => (
+        <details data-spring open={i === 0}>
+          <summary>
+            <h3>{project.name}</h3>
+            <span class="line">{project.line}</span>
+            <svg class="sign" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 8h11"></path><path class="v" d="M8 2.5v11"></path></svg>
+          </summary>
+          <div class="fold"><div class="inner"><ProjectBody project={project} /></div></div>
+        </details>
+      ))}
     </div>
   </section>
 
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-    <div class="lg:col-span-8">
-      <section class="mb-12">
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="section-header">Projects</h2>
-          <a href="/projects" class="text-sm text-accent-pink link-underline">
-            View all →
-          </a>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="project-item card-hover hover-glow overflow-hidden">
-            <a href="/posts/saradmcom-fashion-portfolio-site" class="block">
-              <div class="aspect-[16/10] mb-3 -mx-4 -mt-4 overflow-hidden">
-                <picture>
-                  <source srcset="/images/webp/saradm-preview.webp" type="image/webp" />
-                  <img 
-                    src="/images/saradm-preview.png" 
-                    alt="saradm.com preview"
-                    class="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                    loading="lazy"
-                    decoding="async"
-                    width="800"
-                    height="481"
-                  />
-                </picture>
-              </div>
-              <div class="project-title link-underline">Portfolio Site for Fashion Stylist</div>
-              <div class="project-meta">Astro + Sanity CMS on Cloudflare</div>
-              <div class="project-metrics">99.9% uptime · Lighthouse perf. 100</div>
-            </a>
-          </div>
-          <div class="project-item card-hover hover-glow overflow-hidden">
-            <a href="/posts/resumequiver" class="block">
-              <div class="aspect-[16/10] mb-3 -mx-4 -mt-4 overflow-hidden">
-                <picture>
-                  <source srcset="/images/webp/resumequiver.webp" type="image/webp" />
-                  <img 
-                    src="/images/resumequiver-preview.png" 
-                    alt="ResumeQuiver preview"
-                    class="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                    loading="lazy"
-                    decoding="async"
-                    width="800"
-                    height="481"
-                  />
-                </picture>
-              </div>
-              <div class="project-title link-underline">ResumeQuiver</div>
-              <div class="project-meta">TypeScript + React + Vercel</div>
-              <div class="project-metrics">YAML-based · BYOK AI</div>
-            </a>
-          </div>
-        </div>
-      </section>
+  <section>
+    <PostList posts={posts} class="brief">
+      <div class="section-head"><h2>Writing</h2><a class="link" href="/archives">All writing</a></div>
+    </PostList>
+  </section>
 
-      {featuredPostData.length > 0 && (
-        <section class="mb-12">
-          <h2 class="section-header mb-6">Featured Posts</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {featuredPostData.map((item) => (
-              <div class="project-item card-hover hover-glow relative">
-                <a href={`/posts/${item.slug}`} class="block">
-                  <div class="project-title link-underline">
-                    {item.title}
-                  </div>
-                  <div class="project-meta">{item.meta}</div>
-                  {item.highlight && (
-                    <div class="project-metrics">{item.highlight}</div>
-                  )}
-                </a>
-                {item.github && (
-                  <a href={item.github} target="_blank" rel="noopener noreferrer" class="project-github hover:text-[var(--accent)] transition-colors mt-2 inline-flex items-center">
-                    <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-                    </svg>
-                    <span class="text-xs">{item.github.replace('https://github.com/', '')}</span>
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section>
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="section-header">Recent Posts</h2>
-          <a href="/archives" class="text-sm text-accent-pink link-underline">
-            View all →
-          </a>
-        </div>
-        <div class="border-t border-[var(--border)]">
-          {recentPosts.map((post: CollectionEntry<'posts'>) => (
-            <PostPreview post={post} />
-          ))}
-        </div>
-      </section>
-    </div>
-
-    <aside class="lg:col-span-4 space-y-8">
-      <section class="content-block card-hover">
-        <h3 class="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 pb-2 border-b border-[var(--border)]">
-          Technologies
-        </h3>
-        <div class="flex flex-wrap gap-2">
-          {uniqueTags.map((skill) => (
-            <a href={`/tags/${skill}`} class="tag hover-scale">{skill}</a>
-          ))}
-        </div>
-      </section>
-
-      <section class="content-block card-hover">
-        <h3 class="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 pb-2 border-b border-[var(--border)]">
-          Connect
-        </h3>
-        <div class="space-y-2 text-sm">
-          <a href="https://github.com/aureliusf" class="block text-accent-pink link-underline" target="_blank" rel="noopener noreferrer">
-            github.com/aureliusf
-          </a>
-          <a href="https://www.linkedin.com/in/aurelioflorez/" class="block text-accent-pink link-underline" target="_blank" rel="noopener noreferrer">
-            linkedin.com/in/aurelioflorez
-          </a>
-          <a href="/resume.pdf" class="block text-accent-pink link-underline">
-            Download Resume
-          </a>
-        </div>
-      </section>
-    </aside>
-  </div>
+  <section class="band">
+    <div class="section-head"><h2>Experience</h2><a class="link" href="/about">More about me</a></div>
+    <ul class="past">
+      {past.map(({ name, detail, dates, summary }) => (
+        <li>
+          <strong>{name}</strong><span class="dates">{dates}</span>
+          <span>{detail}</span>
+          {summary && <p>{summary}</p>}
+        </li>
+      ))}
+    </ul>
+  </section>
 </BaseLayout>
+
+<script>
+  import '../scripts/disclosure';
+
+  const copy = document.querySelector<HTMLButtonElement>('[data-copy]')!;
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(copy.dataset.copy!);
+    } catch {
+      return void (location.href = `mailto:${copy.dataset.copy}`);
+    }
+    copy.dataset.done = 'true';
+    copy.setAttribute('aria-label', 'Copied');
+    setTimeout(() => {
+      delete copy.dataset.done;
+      copy.setAttribute('aria-label', 'Copy email address');
+    }, 1600);
+  });
+</script>
+
+<style>
+  section {
+    margin-top: 6.5rem;
+  }
+
+  .intro {
+    display: grid;
+    gap: 2.5rem;
+    margin: 0;
+  }
+
+  h1 {
+    font-size: clamp(1.75rem, 0.6rem + 2.55vw, 2.875rem);
+    font-weight: 570;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    text-wrap: pretty;
+    /* Hangs the stem of the I on the page edge. */
+    margin-left: -0.045em;
+  }
+
+  h1 span {
+    display: block;
+    color: var(--text-muted);
+  }
+
+  .who p {
+    max-width: 34rem;
+    margin-top: 1.5rem;
+    color: var(--text-secondary);
+  }
+
+  .contact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 1.25rem;
+    margin-top: 1.125rem;
+  }
+
+  .mail {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    margin-right: -0.5rem;
+  }
+
+  .mail button {
+    display: grid;
+    width: 1.875rem;
+    height: 1.875rem;
+    place-items: center;
+    border-radius: 8px;
+    font-size: 0.9375rem;
+    color: var(--text-muted);
+    transition:
+      color var(--fade),
+      background-color var(--fade),
+      scale var(--snap);
+  }
+
+  .mail button:hover {
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+  }
+
+  .mail button:active {
+    scale: 0.96;
+  }
+
+  .mail button :global(.icon) {
+    grid-area: 1 / 1;
+    transition:
+      scale var(--snap),
+      opacity var(--fade);
+  }
+
+  .mail button :global(.icon:last-child),
+  .mail [data-done] :global(.icon:first-child) {
+    scale: 0.6;
+    opacity: 0;
+  }
+
+  .mail [data-done] :global(.icon:last-child) {
+    scale: 1;
+    opacity: 1;
+    color: var(--accent);
+  }
+
+  .projects {
+    position: relative;
+    z-index: 0;
+    margin-top: 0.75rem;
+  }
+
+  details {
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* disclosure.ts moves --open through every value between the two. */
+  details[open] {
+    --open: 1;
+  }
+
+  summary {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 1.5rem;
+    align-items: center;
+    padding-block: 0.9375rem;
+    list-style: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* The hover surface reaches past the text, like the writing rows. */
+  summary::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 4px -0.875rem;
+    border-radius: 10px;
+    background: var(--bg-secondary);
+    opacity: 0;
+    transition: opacity var(--fade);
+  }
+
+  @media (hover: hover) {
+    summary:hover::before {
+      opacity: 1;
+    }
+  }
+
+  summary:focus-visible {
+    outline: none;
+  }
+
+  summary:focus-visible::before {
+    opacity: 1;
+    outline: 2px solid var(--accent);
+  }
+
+  h3 {
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    letter-spacing: -0.008em;
+  }
+
+  .line {
+    grid-row: 2;
+    font-size: 0.9875rem;
+    line-height: 1.4rem;
+    color: var(--text-muted);
+  }
+
+  .sign {
+    grid-area: 1 / 2 / 3 / 3;
+    fill: none;
+    stroke: var(--text-muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    transition: stroke var(--fade);
+  }
+
+  summary:hover .sign {
+    stroke: var(--text-primary);
+  }
+
+  /* The upright of the plus lies down as the row opens. */
+  .sign .v {
+    transform-origin: 8px 8px;
+    transform: rotate(calc(var(--open, 0) * 90deg));
+  }
+
+  .inner {
+    padding: 0.625rem 0 2.25rem;
+    opacity: calc(var(--open, 0) * 1.35 - 0.35);
+  }
+
+  .past {
+    display: grid;
+    gap: 1.875rem;
+    margin-top: 0.75rem;
+  }
+
+  .past li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 1.5rem;
+    line-height: 1.5rem;
+  }
+
+  .past strong {
+    font-weight: 600;
+    letter-spacing: -0.008em;
+  }
+
+  .past span {
+    grid-column: 1;
+    font-size: 0.9875rem;
+    color: var(--text-muted);
+  }
+
+  .past .dates {
+    grid-area: 1 / 2;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .past p {
+    grid-column: 1;
+    max-width: 38rem;
+    margin-top: 0.5rem;
+    font-size: 1rem;
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 40em) {
+    section {
+      margin-top: 4.5rem;
+    }
+
+    .past .dates {
+      grid-area: auto;
+    }
+
+    .past li {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (min-width: 60em) {
+    .intro {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 4rem;
+    }
+
+    /* Same columns as an opened project, so the line starts where the model will. */
+    summary {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 4rem;
+      padding-block: 1.125rem;
+    }
+
+    .line {
+      grid-area: 1 / 2;
+      line-height: 1.5rem;
+      padding-right: 2rem;
+    }
+
+    .sign {
+      grid-area: auto;
+      position: absolute;
+      top: calc(50% - 8px);
+      right: 0;
+    }
+
+    .past {
+      margin-top: 0;
+    }
+  }
+</style>

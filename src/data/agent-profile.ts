@@ -8,16 +8,26 @@ interface AgentExperience {
   technologies: readonly string[];
 }
 
-interface AgentProject {
+export interface AgentProject {
   name: string;
   description: string;
-  evidence: readonly string[];
   technologies?: readonly string[];
   links?: readonly { label: string; url: string }[];
   visibility: 'public' | 'private';
   /** Where the work happened, when it was not a personal project. */
   context?: string;
   image?: { src: string; alt: string; width: number; height: number };
+  /** What an engineer would ask about it, one short answer each. */
+  notes?: readonly { term: string; text: string }[];
+  evidence?: readonly string[];
+}
+
+interface EngineeringProject extends AgentProject {
+  notes: readonly { term: string; text: string }[];
+}
+
+interface OpenSourceProject extends AgentProject {
+  evidence: readonly string[];
 }
 
 const experience: readonly AgentExperience[] = [
@@ -29,10 +39,10 @@ const experience: readonly AgentExperience[] = [
     summary:
       'Owned the architecture, security, implementation, deployment, evaluation, and handoff of AI and automation systems for finance and operations.',
     highlights: [
-      'Built SageBridge, a governed read-only MCP server that replaced about 15 monthly Sage 100 reporting requests.',
-      'Built an AP invoice pipeline that removed about 26 hours of manual PO verification in its first 20 days.',
+      'Built SageBridge, a governed read-only MCP server whose 12 endpoints wrap 60 approved Sage 100 operations. It replaced about 15 monthly reporting requests.',
+      'Built a 150-run release evaluation for AI-generated executive reports. 130 runs matched the records and totals in historical human reports.',
       'Built 16 production Claude skills and onboarded five nontechnical employees. Four became recurring users across finance, sales operations, and field service.',
-      'Built a 150-run release evaluation for executive reports. Roughly 130 runs matched the records and totals in historical human reports.',
+      'Built an invoice matching pipeline for 23 vendor formats that removed about 26 hours of manual PO verification in its first 20 days.',
     ],
     technologies: [
       'JavaScript',
@@ -62,75 +72,63 @@ const experience: readonly AgentExperience[] = [
   },
 ];
 
-// Single source for /projects, llms.txt, llms-full.txt, and agent-profile.json.
-// Ordered strongest first: llms.txt lists only the first few.
-const projects: readonly AgentProject[] = [
+// With openSource below, the single source for /projects, llms.txt, llms-full.txt, and agent-profile.json.
+// Written for engineers: the problem, the decision and how it fails come before the business result.
+// llms.txt lists only the first few, so the order matters.
+const projects: readonly EngineeringProject[] = [
+  {
+    name: 'Agent gateway and homelab',
+    description:
+      'A UPS-backed NixOS and Libvirt host that runs five AI agents and private business software, with one LiteLLM gateway in front of the models.',
+    notes: [
+      { term: 'Isolation', text: 'VMs sit on isolated networks with narrow firewall routes, and each one has its own secrets.' },
+      { term: 'Recovery', text: 'Services are reconciled at boot. In a drill, SSH was back 19 seconds after host boot and LiteLLM after 36.' },
+      { term: 'Operations', text: 'About 110 million tokens a week for five agents. The host and LiteLLM ran 90 days without an unplanned outage. That covers those two, not every VM.' },
+    ],
+    technologies: ['NixOS', 'Ansible', 'QEMU/KVM', 'Libvirt', 'LiteLLM', 'PostgreSQL', 'Borg', 'Bash', 'SQLite'],
+    visibility: 'private',
+  },
+  {
+    name: 'Five Lean checkers, one wrong label',
+    description:
+      'Five AI models each built a Lean 4 checker for amendments to the Spanish Constitution. Every invariant held on the original text, so the next question was what the proofs did not cover.',
+    notes: [
+      { term: 'Test', text: 'Run the same edit twice, once labelled with the right article and once with the wrong one.' },
+      { term: 'Failure', text: 'Four checkers let the caller supply the label. Three of them switched to the weaker procedure without a warning.' },
+      { term: 'Cause', text: 'One theorem proves that the procedure matches the declared article. Nothing checks that the declaration matches the edit.' },
+      { term: 'Better design', text: 'Derive the article from the edit, as one of the five does. Then there is no second input to disagree with the first.' },
+    ],
+    technologies: ['Lean 4', 'Lake', 'Nix', 'GitHub Actions'],
+    links: [{ label: 'Source and results', url: 'https://github.com/Aureliusf/leanformalization-constitution-78' }],
+    visibility: 'public',
+  },
   {
     name: 'SageBridge',
     description:
-      'A governed read-only MCP server for the Sage 100 ERP. Its 12 MCP endpoints wrap 60 approved ERP operations.',
-    evidence: [
-      'Replaced about 15 monthly reporting requests that previously required accounting to export and combine reports',
-      'Roughly 130 of 150 release-evaluation runs matched the records and totals in historical human reports',
+      'A governed read-only MCP server that lets AI agents query a Sage 100 ERP. Its 12 MCP endpoints wrap 60 approved operations.',
+    notes: [
+      { term: 'Boundary', text: 'Agents see 12 endpoints, not the ERP. Behind them are 60 approved operations, all of them read-only.' },
+      { term: 'Evals', text: '150 release-evaluation runs were compared with the records and totals in historical human reports. 130 matched.' },
+      { term: 'Result', text: 'Replaced about 15 monthly reporting requests.' },
     ],
     technologies: ['MCP', 'C#', '.NET', 'Ruby', 'JavaScript', 'Sage 100'],
     visibility: 'private',
     context: 'Melody AV internship, June to July 2026',
   },
   {
-    name: 'AP invoice pipeline',
-    description:
-      'An accounts payable (AP) pipeline that checks invoices in 23 vendor formats against purchase orders (POs) and goods receipts.',
-    evidence: [
-      'In its first 20 days, processed 150 invoices and matched 105 of 110 valid invoices without intervention',
-      'Of all 150 invoices, 120 eventually completed matching',
-      'Removed about 26 hours of manual PO verification in those 20 days',
-      'AP staff review matched invoices before they are entered into Sage 100',
-    ],
-    technologies: ['n8n', 'JavaScript'],
-    visibility: 'private',
-    context: 'Melody AV internship, June to July 2026',
-  },
-  {
-    name: 'Santa and LiteLLM gateway',
-    description:
-      'A UPS-backed NixOS and Libvirt platform for private business software and five AI agents. It uses isolated VM networks, narrow firewall routes, per-VM secrets, backups, monitoring, and boot-time reconciliation.',
-    evidence: [
-      'Routes about 110 million tokens per week for five agents',
-      'Host and LiteLLM operated for 90 days without an unplanned outage. The figure covers those two, not every VM',
-      'Recovery drill restored SSH in 19 seconds and LiteLLM in 36 seconds after host boot',
-    ],
-    technologies: [
-      'NixOS',
-      'Ansible',
-      'QEMU/KVM',
-      'Libvirt',
-      'LiteLLM',
-      'PostgreSQL',
-      'Borg',
-      'Bash',
-      'SQLite',
-    ],
-    visibility: 'private',
-  },
-  {
     name: 'saradm.com',
     description:
-      'A fashion portfolio with Sanity-managed content, a validated Resend contact form, and a Cloudflare Access-protected R2 video workflow.',
-    evidence: [
-      'About 1,100 monthly visitors',
-      '99.9% measured uptime from November 2025 through February 2026',
-      'Lighthouse scores of 100 performance, 95 accessibility, 100 best practices, and 83 SEO',
-      'One site inquiry became the stylist\'s first paid photoshoot in Seville',
+      'A fashion portfolio in Astro and React, with content in Sanity, server routes on Cloudflare, and video in R2 behind Cloudflare Access.',
+    notes: [
+      { term: 'Architecture', text: 'Pages are built ahead of time from Sanity, so the stylist can publish without a developer. Server routes handle the contact form and the video uploads.' },
+      { term: 'Uploads', text: 'The server route checks type, extension and size before a video reaches R2.' },
+      { term: 'Operations', text: '99.9% measured uptime from November 2025 through February 2026, with about 1,100 monthly visitors and a Lighthouse performance score of 100.' },
     ],
     technologies: ['Astro', 'React', 'TypeScript', 'Sanity', 'Cloudflare', 'R2', 'Resend'],
     links: [
       { label: 'Live site', url: 'https://saradm.com' },
       { label: 'Source', url: 'https://github.com/Aureliusf/astro-saradm' },
-      {
-        label: 'Case study',
-        url: '/posts/saradmcom-fashion-portfolio-site',
-      },
+      { label: 'Case study', url: '/posts/saradmcom-fashion-portfolio-site' },
     ],
     visibility: 'public',
     image: {
@@ -143,13 +141,13 @@ const projects: readonly AgentProject[] = [
   {
     name: 'ResumeQuiver',
     description:
-      'A privacy-first YAML resume builder with AI copywriting and PDF export.',
-    evidence: [
-      'Keeps a library of bullets per role and exports only the selected ones',
-      'Users bring their own AI key, and requests go straight from the browser to the provider',
-      'Sentry error reports have resume content and API keys removed before they are sent',
+      'A resume builder where the document is YAML, the editor is CodeMirror, and the resume stays in the browser until you ask an AI for help.',
+    notes: [
+      { term: 'Decision', text: 'No account and no server in the middle. Users bring their own AI key, and requests go straight from the browser to the provider.' },
+      { term: 'Data', text: 'Zod validates the YAML as you type. A library keeps every bullet per role and exports only the selected ones.' },
+      { term: 'When it breaks', text: 'Resume content and API keys are removed from Sentry error reports before they are sent.' },
     ],
-    technologies: ['TypeScript', 'React', 'Vercel', 'Sentry'],
+    technologies: ['TypeScript', 'React', 'Zod', 'Vercel', 'Sentry'],
     links: [
       { label: 'Live site', url: 'https://resume-quiver.vercel.app' },
       { label: 'Source', url: 'https://github.com/Aureliusf/resumequiver' },
@@ -164,6 +162,23 @@ const projects: readonly AgentProject[] = [
     },
   },
   {
+    name: 'Invoice matching pipeline',
+    description:
+      'An n8n and JavaScript pipeline that reads 23 vendor formats and checks each invoice against its purchase order and goods receipt.',
+    notes: [
+      { term: 'Hard part', text: 'Twenty-three input formats, and three records that have to agree.' },
+      { term: 'Limit', text: 'It never writes to the ERP on its own. AP staff review matched invoices before they are entered into Sage 100.' },
+      { term: 'First 20 days', text: 'Matched 105 of 110 valid invoices without intervention, and removed about 26 hours of manual checks. Of all 150 invoices, 120 eventually completed matching.' },
+    ],
+    technologies: ['n8n', 'JavaScript'],
+    visibility: 'private',
+    context: 'Melody AV internship, June to July 2026',
+  },
+];
+
+// Work on other people's projects, then small public repos. Kept apart from the main projects.
+const openSource: readonly OpenSourceProject[] = [
+  {
     name: 'Hermes Agent headless OAuth diagnosis',
     description:
       'Diagnosed a stale-token bug that sent a noninteractive gateway into a browser callback flow, delaying startup by five minutes and causing callback-port collisions.',
@@ -174,10 +189,8 @@ const projects: readonly AgentProject[] = [
     ],
     technologies: ['Python', 'OAuth', 'Hermes Agent', 'Regression testing'],
     links: [
-      {
-        label: 'Upstream issue',
-        url: 'https://github.com/NousResearch/hermes-agent/issues/57836',
-      },
+      { label: 'Upstream issue', url: 'https://github.com/NousResearch/hermes-agent/issues/57836' },
+      { label: 'Merged fix', url: 'https://github.com/NousResearch/hermes-agent/pull/58154' },
     ],
     visibility: 'public',
   },
@@ -191,6 +204,55 @@ const projects: readonly AgentProject[] = [
       'The fork was not merged. Upstream rejected the pull request as too broad and coupled, which changed how Aurelio scopes coding-agent work',
     ],
     technologies: ['Python', 'Langfuse', 'ContextVar', 'Multi-agent tracing'],
+    links: [
+      { label: 'Pull request', url: 'https://github.com/NousResearch/hermes-agent/pull/1503' },
+      { label: 'Source', url: 'https://github.com/Aureliusf/hermes-agent/tree/feat/langfuse-observability' },
+    ],
+    visibility: 'public',
+  },
+  {
+    name: 'Syntrack',
+    description:
+      'A Go command-line tool that records an API quota every 30 minutes in SQLite, estimates the burn rate, and serves a small web dashboard.',
+    evidence: ['Keeps history beyond the provider\'s 4-hour window', 'Prints JSON so scripts and agents can read it', 'Tests cover the dashboard\'s token check'],
+    technologies: ['Go', 'SQLite', 'HTMX', 'Nix'],
+    links: [{ label: 'Source', url: 'https://github.com/Aureliusf/Syntrack' }],
+    visibility: 'public',
+  },
+  {
+    name: 'prompt-chess',
+    description:
+      'A chess game for the terminal that opens over OpenCode while the model is thinking and closes when it is done.',
+    evidence: ['Plays blitz games against an engine, with vim keys', 'Ships a setup script for macOS, Linux, and Nix'],
+    technologies: ['JavaScript', 'React', 'Ink', 'tmux'],
+    links: [
+      { label: 'Source', url: 'https://github.com/Aureliusf/prompt-chess' },
+      { label: 'Write-up', url: '/posts/prompt-chess' },
+    ],
+    visibility: 'public',
+  },
+  {
+    name: 'Markdown2Paper',
+    description:
+      'An Obsidian plugin that turns a Markdown note into a PDF paper in APA or MLA format, with citations and LaTeX math.',
+    evidence: ['The first working version took three hours', 'LaTeX math, images, and MLA format came in a second pass'],
+    technologies: ['TypeScript', 'Obsidian', 'jsPDF', 'MathJax'],
+    links: [
+      { label: 'Source', url: 'https://github.com/Aureliusf/Markdown2Paper' },
+      { label: 'Write-up', url: '/posts/markdown2paper' },
+    ],
+    visibility: 'public',
+  },
+  {
+    name: 'nixOS-n8n',
+    description:
+      'The NixOS setup I used to open n8n to people outside my network, through an SSH tunnel, while the rest of my homelab stayed private.',
+    evidence: ['Runs n8n in Docker on NixOS', 'Traffic enters through nginx on a small public server'],
+    technologies: ['NixOS', 'Docker', 'nginx', 'fail2ban'],
+    links: [
+      { label: 'Source', url: 'https://github.com/Aureliusf/nixOS-n8n' },
+      { label: 'Write-up', url: '/posts/nixos' },
+    ],
     visibility: 'public',
   },
 ];
@@ -199,9 +261,9 @@ export const profile = {
   name: 'Aurelio Florez',
   siteUrl: 'https://aurelioflorez.com',
   headline:
-    'AI and operations engineer who turns loosely defined business problems into production systems.',
+    'Software engineer who builds infrastructure, tools, and evals for AI agents.',
   summary:
-    'Aurelio Florez is most interested in AI agents that do bounded, reversible work, the evaluation and infrastructure around them, and workflow automation that removes repetitive manual steps. He prefers projects where he can own the path from an unclear problem through deployment and handoff.',
+    'Aurelio Florez is a software engineer in Miami who builds the systems around AI agents: a self-hosted LiteLLM gateway for five agents, a read-only MCP server, and evals that check agents against human work. He also builds web apps and developer tools, and debugs the open-source software he runs. He likes agents that do bounded, reversible work.',
   email: 'mail@aurelioflorez.com',
   location: 'Miami, Florida',
   languages: ['English', 'Spanish'],
@@ -221,10 +283,11 @@ export const profile = {
     },
   ],
   focus: [
-    'AI agents and evaluation systems',
-    'ERP integrations and workflow automation',
+    'AI agent infrastructure, MCP servers, and evaluation systems',
     'Backend engineering and production operations',
     'Infrastructure, security, and recovery',
+    'Web apps and developer tools',
+    'Workflow automation and ERP integrations',
     'End-to-end ownership and handoff to nontechnical teams',
   ],
   principles: [
@@ -257,14 +320,16 @@ export const profile = {
     frontend: ['React', 'Astro', 'HTMX', 'Tailwind CSS'],
   },
   proof: [
-    'Replaced about 15 monthly manual ERP reporting requests with governed self-service tools',
-    'Removed about 26 hours of invoice verification in the first 20 days of an AP pipeline',
-    'Routes about 110 million tokens per week through LiteLLM for five agents',
+    'Routes about 110 million tokens per week through a self-hosted LiteLLM gateway for five agents',
+    'Restored SSH in 19 seconds and LiteLLM in 36 seconds after host boot in a recovery drill',
+    'Built a read-only MCP server with 12 endpoints over 60 approved operations. 130 of 150 evaluation runs matched historical human reports',
+    'Diagnosed a headless OAuth bug in Hermes Agent and specified the fix, which another contributor wrote and upstream merged',
     'Migrated more than 150,000 invoices and about 10,000 customer records',
     'Reduced stale-inventory refunds from about 60 per month to one across more than 50 stores',
   ],
   experience,
   projects,
+  openSource,
   links: {
     github: 'https://github.com/aureliusf',
     linkedin: 'https://www.linkedin.com/in/aurelioflorez/',
@@ -277,3 +342,7 @@ export const profile = {
 } as const;
 
 export const absoluteUrl = (path: string) => new URL(path, profile.siteUrl).toString();
+
+/** Every kind of project as plain sentences, for the machine-readable files. */
+export const evidenceOf = ({ evidence, notes = [] }: AgentProject) =>
+  evidence ?? notes.map(({ term, text }) => `${term}: ${text}`);

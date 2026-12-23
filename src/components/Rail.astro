@@ -1,0 +1,112 @@
+---
+// Contents beside a post. The whole list is always readable, and one mark slides to where you are.
+interface Props {
+  label: string;
+  items: { href: string; text: string; depth?: number }[];
+}
+
+const { label, items } = Astro.props;
+---
+
+<nav class="rail" aria-label={label}>
+  <span class="here" aria-hidden="true"></span>
+  <ol>
+    {items.map(({ href, text, depth = 2 }) => <li><a href={href} class:list={{ sub: depth > 2 }}>{text}</a></li>)}
+  </ol>
+</nav>
+
+<script>
+  import { Spring } from '../scripts/spring';
+
+  const rail = document.querySelector<HTMLElement>('.rail')!;
+  const here = rail.querySelector<HTMLElement>('.here')!;
+  const links = [...rail.querySelectorAll('a')];
+  const targets = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1)))!);
+  const top = new Spring(0, (y) => (here.style.transform = `translateY(${y}px)`));
+  const height = new Spring(0, (h) => (here.style.height = `${h}px`));
+
+  let current = -1;
+  let queued = false;
+  function update() {
+    queued = false;
+    const line = innerHeight * 0.3;
+    let next = targets.findLastIndex((target) => target.getBoundingClientRect().top <= line);
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 4) next = links.length - 1;
+    if (next === current) return;
+    links[current]?.removeAttribute('aria-current');
+    const link = links[next];
+    link?.setAttribute('aria-current', 'location');
+    rail.toggleAttribute('data-on', !!link);
+    if (link) {
+      // The first mark appears in place; after that it travels.
+      const how = current < 0 ? 'jump' : 'to';
+      top[how](link.offsetTop);
+      height[how](link.offsetHeight);
+      if (rail.scrollHeight > rail.clientHeight) rail.scrollTop = link.offsetTop - rail.clientHeight / 2;
+    }
+    current = next;
+  }
+  addEventListener('scroll', () => {
+    if (!queued) requestAnimationFrame(update);
+    queued = true;
+  }, { passive: true });
+  update();
+</script>
+
+<style>
+  .rail {
+    display: none;
+  }
+
+  @media (min-width: 60em) {
+    .rail {
+      display: block;
+      position: sticky;
+      top: 3.5rem;
+      max-height: calc(100vh - 7rem);
+      overflow-y: auto;
+      scrollbar-width: none;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
+  }
+
+  ol {
+    box-shadow: inset 1px 0 var(--border);
+  }
+
+  a {
+    display: block;
+    padding: 0.3125rem 0 0.3125rem 1rem;
+    color: var(--text-muted);
+    text-wrap: pretty;
+    transition: color var(--fade);
+  }
+
+  .sub {
+    padding-left: 1.75rem;
+  }
+
+  a:hover,
+  [aria-current] {
+    color: var(--text-primary);
+  }
+
+  a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .here {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity var(--fade);
+  }
+
+  [data-on] .here {
+    opacity: 1;
+  }
+</style>

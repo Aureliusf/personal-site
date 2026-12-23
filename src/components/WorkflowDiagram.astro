@@ -155,7 +155,7 @@ const trails = [
   }
 
   .key .key-me::before {
-    background: var(--accent);
+    background: var(--text-primary);
   }
 
   .key .key-back::before {
@@ -167,6 +167,7 @@ const trails = [
     display: flex;
     gap: 1rem;
     padding: 0.875rem 1rem;
+    border-radius: 10px;
     background: var(--bg-tertiary);
     animation: land 0.4s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) backwards;
   }
@@ -192,9 +193,9 @@ const trails = [
   .num {
     width: 1.75rem;
     font-size: 2.5rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
-    letter-spacing: -0.06em;
+    letter-spacing: -0.04em;
   }
 
   .tile + .tile {
@@ -202,7 +203,7 @@ const trails = [
   }
 
   .me .tile {
-    background: var(--accent);
+    background: var(--text-primary);
   }
 
   .me .tile :is(h2, p, .num) {
@@ -221,7 +222,7 @@ const trails = [
     }
   }
 
-  @media (max-width: 68.99em) {
+  @media (max-width: 63.99em) {
     ol {
       margin-top: 1rem;
       max-width: 36rem;
@@ -270,8 +271,8 @@ const trails = [
     }
   }
 
-  /* Wide: the page column reaches its full 1024px. */
-  @media (min-width: 69em) {
+  /* Wide: five columns on a 64rem grid, scaled to the page. */
+  @media (min-width: 64em) {
     .chart {
       position: relative;
       width: 64rem;
@@ -368,6 +369,24 @@ const trails = [
 
     .trails :is(rect, path) {
       animation: appear 0.15s linear var(--delay) backwards;
+    }
+  }
+
+  @media (min-width: 64em) and (max-width: 69.99em) {
+    .chart {
+      zoom: 0.9;
+    }
+  }
+
+  @media (min-width: 80em) {
+    .chart {
+      zoom: 1.125;
+    }
+  }
+
+  @media (min-width: 110em) {
+    .chart {
+      zoom: 1.25;
     }
   }
 

@@ -95,7 +95,10 @@ const harnesses = [...new Set(rows.map(({ harness }) => harness))]
   }
 
   .bar {
-    height: 2rem;
+    height: 1.25rem;
+    margin-top: 0.375rem;
+    border-radius: 6px;
+    overflow: hidden;
     background: var(--bg-secondary);
   }
 
@@ -104,7 +107,7 @@ const harnesses = [...new Set(rows.map(({ harness }) => harness))]
     gap: 1px;
     height: 100%;
     transform-origin: left;
-    animation: grow 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) backwards;
+    animation: grow 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) backwards;
   }
 
   .fill i {

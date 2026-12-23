@@ -1,14 +1,20 @@
 ---
-import type { CollectionEntry } from 'astro:content';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import type { MarkdownHeading } from 'astro';
 import BaseLayout from './BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import PostArt from '../components/PostArt.astro';
+import PostList from '../components/PostList.astro';
+import Rail from '../components/Rail.astro';
+import { profile } from '../data/agent-profile';
 
 type Props = CollectionEntry<'posts'>['data'] & {
   slug: string;
-  github?: string;
-  liveUrl?: string;
+  body?: string;
+  headings: MarkdownHeading[];
 };
 
-const { title, description, date, tags, github, liveUrl } = Astro.props;
+const { title, description, date, tags, github, liveUrl, slug, body = '', headings } = Astro.props;
 
 const formattedDate = date.toLocaleDateString('en-US', {
   year: 'numeric',
@@ -16,81 +22,633 @@ const formattedDate = date.toLocaleDateString('en-US', {
   day: 'numeric',
   timeZone: 'UTC',
 });
+
+// Prose only: nobody reads a config file at 230 words a minute.
+const words = body.replace(/^\s*(`{3,})[\s\S]*?^\s*`{3,}.*$/gm, '').split(/\s+/).length;
+const minutes = Math.max(1, Math.round(words / 230));
+const contents = headings
+  .filter(({ depth }) => depth === 2 || depth === 3)
+  .map(({ slug, text, depth }) => ({ href: `#${slug}`, text, depth }));
+const rail = contents.length > 16 ? contents.filter(({ depth }) => depth === 2) : contents;
+const sections = contents.filter(({ depth }) => depth === 2);
+
+const posts = (await getCollection('posts')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const at = posts.findIndex(({ id }) => id === slug);
+const nearby = [posts[at - 1], posts[at + 1]].filter(Boolean);
+
+// These open with their own screenshot, so a cover would show the same picture twice.
+const hasCover = !['resumequiver', 'spotify-analyzer'].includes(slug);
+const external = { target: '_blank', rel: 'noopener noreferrer' };
 ---
 
 <BaseLayout title={title} description={description} type="article" publishedTime={date}>
-  <article class="max-w-3xl mx-auto">
-    <!-- Post Header -->
-    <header class="mb-8 pb-6 border-b border-[var(--border)]">
-      <h1 class="text-2xl font-semibold mb-4 text-[var(--text-primary)]">{title}</h1>
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--text-muted)] font-mono">
-        <time datetime={date.toISOString()}>{formattedDate}</time>
-        {tags && tags.length > 0 && (
-          <span class="flex flex-wrap gap-2">
-            {tags.map((tag) => (
-              <a 
-                href={`/tags/${tag}`} 
-                class="text-accent-pink link-underline"
-              >
-                #{tag}
-              </a>
-            ))}
-          </span>
-        )}
-        {liveUrl && (
-          <a 
-            href={liveUrl} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            class="flex items-center gap-1 text-accent-emerald link-emerald link-underline"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
-            <span>Visit Live Site</span>
-          </a>
-        )}
-        {github && (
-          <a 
-            href={github} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            class="flex items-center gap-1 text-accent-emerald link-emerald link-underline"
-          >
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-            </svg>
-            <span>View on GitHub</span>
-          </a>
-        )}
+  <article data-slug={slug}>
+    <header class:list={{ pair: hasCover }}>
+      <div>
+        <h1 class="post-title">{title}</h1>
+        <p class="summary">{description}</p>
+        <p class="meta">
+          <time datetime={date.toISOString()}>{formattedDate}</time>
+          <span>{minutes} min read</span>
+          {liveUrl && <a class="link" href={liveUrl} {...external}>Live site</a>}
+          {github && <a class="link" href={github} {...external}>Source</a>}
+        </p>
       </div>
+      {hasCover && <div class="cover"><PostArt slug={slug} /></div>}
     </header>
 
-    <!-- Post Content -->
-    <div class="prose">
-      <slot />
-    </div>
+    <div class="reading">
+      <div class="margin">{rail.length > 1 && <Rail label="Contents" items={rail} />}</div>
+      <div class="text">
+        {sections.length > 2 && (
+          <details class="toc" data-spring>
+            <summary>Contents</summary>
+            <div><ol>{sections.map(({ href, text }) => <li><a href={href}>{text}</a></li>)}</ol></div>
+          </details>
+        )}
 
-    <!-- Post Footer -->
-    <footer class="mt-12 pt-6 border-t border-[var(--border)]">
-      <div class="flex items-center justify-between gap-4">
-        <a 
-          href="/archives" 
-          class="text-sm link-emerald link-underline"
-        >
-          ← Back to archives
-        </a>
-        <div class="flex flex-wrap justify-end gap-2">
-          {tags && tags.length > 0 && tags.map((tag) => (
-            <a 
-              href={`/tags/${tag}`} 
-              class="tag hover-scale"
-            >
-              {tag}
-            </a>
-          ))}
+        <div class="body">
+          <slot />
         </div>
+
+        <footer>
+          {tags && tags.length > 0 && (
+            <p class="tags">Filed under {tags.map((tag, i) => <><a class="link" href={`/tags/${tag}`}>{tag}</a>{i < tags.length - 1 && ', '}</>)}</p>
+          )}
+          <p>Found a mistake, or did it differently? <a class="link" href={`mailto:${profile.email}?subject=${encodeURIComponent(title)}`}>Write to me</a>.</p>
+        </footer>
       </div>
-    </footer>
+    </div>
   </article>
+
+  <section class="nearby">
+    <PostList posts={nearby} class="brief">
+      <div class="section-head"><h2>Read next</h2><a class="link" href="/archives">All writing</a></div>
+    </PostList>
+  </section>
+
+  <a class="resume" href="#main" hidden><span></span></a>
+
+  <template id="copy-icon"><Icon name="copy" /><Icon name="check" /></template>
 </BaseLayout>
+
+<script>
+  import '../scripts/disclosure';
+
+  const body = document.querySelector<HTMLElement>('.body')!;
+  const icons = document.querySelector<HTMLTemplateElement>('#copy-icon')!;
+
+  // Code blocks get a copy button, wide tables a keyboard-scrollable frame.
+  for (const pre of body.querySelectorAll<HTMLElement>('pre.astro-code')) {
+    const frame = document.createElement('div');
+    frame.className = 'code';
+    pre.replaceWith(frame);
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.setAttribute('aria-label', 'Copy code');
+    copy.append(icons.content.cloneNode(true));
+    copy.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(pre.textContent!.trimEnd());
+      copy.dataset.done = 'true';
+      copy.setAttribute('aria-label', 'Copied');
+      setTimeout(() => {
+        delete copy.dataset.done;
+        copy.setAttribute('aria-label', 'Copy code');
+      }, 1600);
+    });
+    frame.append(pre, copy);
+  }
+  for (const table of body.querySelectorAll('table')) {
+    const frame = document.createElement('div');
+    frame.className = 'table-frame';
+    table.replaceWith(frame);
+    frame.append(table);
+    if (frame.scrollWidth > frame.clientWidth) {
+      frame.tabIndex = 0;
+      frame.setAttribute('role', 'region');
+      frame.setAttribute('aria-label', 'Table, scrolls sideways');
+    }
+  }
+
+  // Every heading links to itself.
+  for (const heading of body.querySelectorAll<HTMLElement>('h2[id], h3[id]')) {
+    const link = document.createElement('a');
+    link.href = `#${heading.id}`;
+    link.className = 'anchor';
+    link.setAttribute('aria-label', `Link to “${heading.textContent}”`);
+    link.textContent = '#';
+    heading.append(link);
+  }
+
+  // Screenshots open full screen. They leave their paragraph, so they can be wider than the text.
+  for (const image of [...body.querySelectorAll('img')].reverse()) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'zoomable';
+    button.setAttribute('aria-label', `Enlarge: ${image.alt || 'image'}`);
+    const paragraph = image.closest('.body > p');
+    if (paragraph) paragraph.after(button);
+    else image.replaceWith(button);
+    button.append(image);
+    if (paragraph && !paragraph.textContent!.trim() && !paragraph.children.length) paragraph.remove();
+  }
+  import('../scripts/zoom');
+
+  // Come back to a post you left halfway and it offers the section you were in. Kept in this browser only.
+  const key = `reading:${document.querySelector<HTMLElement>('article')!.dataset.slug}`;
+  const sections = [...body.querySelectorAll<HTMLElement>('h2[id]')];
+  const resume = document.querySelector<HTMLAnchorElement>('.resume')!;
+  try {
+    const saved = document.getElementById(localStorage.getItem(key) ?? '');
+    if (saved && scrollY < 80 && !location.hash) {
+      resume.href = `#${saved.id}`;
+      resume.querySelector('span')!.textContent = `Continue from “${saved.firstChild!.textContent!.trim()}”`;
+      resume.hidden = false;
+      const hide = () => {
+        if (scrollY < 240) return;
+        resume.hidden = true;
+        removeEventListener('scroll', hide);
+      };
+      addEventListener('scroll', hide, { passive: true });
+    }
+    addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'hidden') return;
+      const at = sections.findLastIndex((section) => section.getBoundingClientRect().top < innerHeight / 2);
+      if (at > 0 && at < sections.length - 1) localStorage.setItem(key, sections[at].id);
+      else if (at === sections.length - 1) localStorage.removeItem(key);
+    });
+  } catch {}
+</script>
+
+<style is:global>
+  .post-title {
+    width: fit-content;
+    font-size: clamp(1.875rem, 1.3rem + 2.1vw, 2.875rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.028em;
+    /* The round and straight stems of the first letter sit a hair inside its box. */
+    margin-left: -0.03em;
+    view-transition-name: post-title;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 1.25rem;
+    margin-top: 1.125rem;
+    font-size: 0.9375rem;
+    color: var(--text-muted);
+  }
+
+  .summary {
+    max-width: 38rem;
+    margin-top: 1.125rem;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  .cover {
+    margin-top: 2rem;
+    border-radius: 14px;
+    overflow: hidden;
+    view-transition-name: post-art;
+  }
+
+  .cover .art {
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .toc {
+    margin-top: 1.5rem;
+    font-size: 1rem;
+  }
+
+  .toc summary {
+    width: fit-content;
+    padding-block: 0.375rem;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .toc ol {
+    padding: 0.25rem 0 0.5rem;
+  }
+
+  .toc a {
+    display: block;
+    padding-block: 0.375rem;
+    color: var(--text-secondary);
+  }
+
+  .margin {
+    display: none;
+  }
+
+  .text > footer {
+    max-width: var(--text);
+  }
+
+  @media (min-width: 60em) {
+    .toc {
+      display: none;
+    }
+
+    .pair {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 4rem;
+      align-items: end;
+    }
+
+    .cover {
+      margin-top: 0;
+    }
+
+    .reading {
+      display: grid;
+      grid-template-columns: 11rem minmax(0, 1fr);
+      gap: 3rem;
+      margin-top: 4.5rem;
+    }
+
+    .margin {
+      display: block;
+    }
+  }
+
+  /* The two outer columns are equal, which puts the text in the middle of the page.
+     Code, tables and pictures run on into the right one. */
+  @media (min-width: 80em) {
+    .reading {
+      grid-template-columns: calc((100% - var(--text)) / 2 - 4rem) minmax(0, 1fr);
+      gap: 4rem;
+    }
+
+    .margin {
+      height: 100%;
+      max-width: 13rem;
+    }
+  }
+
+  /* The text. 18px on a 38rem column is about 72 characters a line. */
+  .body {
+    margin-top: 2.5rem;
+    font-size: 1.125rem;
+    line-height: 1.68;
+    color: color-mix(in srgb, var(--text-primary) 88%, var(--bg-primary));
+    hanging-punctuation: first allow-end;
+    overflow-wrap: break-word;
+  }
+
+  .body > :is(p, h2, h3, h4, ul, ol, blockquote) {
+    max-width: var(--text);
+  }
+
+  .body > :first-child {
+    margin-top: 0;
+  }
+
+  .body > p,
+  .body li > p {
+    margin-top: 1.25em;
+  }
+
+  .body :is(h2, h3, h4) {
+    position: relative;
+    color: var(--text-primary);
+    scroll-margin-top: 14vh;
+  }
+
+  .body h2 {
+    margin-top: 3.5rem;
+    font-size: 1.5rem;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  .body h3 {
+    margin-top: 2.25rem;
+    font-size: 1.1875rem;
+    line-height: 1.35;
+    letter-spacing: -0.012em;
+  }
+
+  .body h4 {
+    margin-top: 2rem;
+    font-size: 1.125rem;
+  }
+
+  .body :is(h2, h3, h4) + * {
+    margin-top: 0.75rem;
+  }
+
+  .body h2 + h3 {
+    margin-top: 1.25rem;
+  }
+
+  .body .anchor {
+    margin-left: 0.4em;
+    font-weight: 400;
+    color: var(--text-muted);
+    opacity: 0;
+    transition: opacity var(--fade);
+  }
+
+  .body :hover > .anchor,
+  .body .anchor:focus-visible {
+    opacity: 1;
+  }
+
+  .body p a,
+  .body li a,
+  .body td a {
+    color: var(--text-primary);
+    text-decoration: underline 1px var(--accent);
+    text-underline-offset: 0.2em;
+    transition: color var(--fade);
+  }
+
+  .body :is(p, li, td) a:hover {
+    color: var(--accent);
+    text-decoration-thickness: 2px;
+  }
+
+  .body strong {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .body em {
+    font-style: italic;
+  }
+
+  .body :is(ul, ol) {
+    margin-top: 1.25em;
+    padding-left: 1.375rem;
+  }
+
+  .body ul {
+    list-style: disc;
+  }
+
+  .body ol {
+    list-style: decimal;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .body li {
+    padding-left: 0.25rem;
+  }
+
+  .body li + li {
+    margin-top: 0.5em;
+  }
+
+  .body li > :is(ul, ol) {
+    margin-top: 0.5em;
+  }
+
+  .body li::marker {
+    color: var(--text-muted);
+  }
+
+  /* A section break before a heading would say the same thing twice. */
+  .body hr {
+    width: 3.5rem;
+    margin: 3rem 0;
+    border: 0;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .body hr:has(+ h2) {
+    display: none;
+  }
+
+  .body blockquote {
+    margin-top: 1.5em;
+    padding: 0.125rem 0 0.125rem 1.375rem;
+    border-left: 1px solid var(--border-strong);
+    color: var(--text-secondary);
+    font-size: 1.0625rem;
+    line-height: 1.62;
+  }
+
+  .body blockquote p + p {
+    margin-top: 0.75em;
+  }
+
+  .body :not(pre) > code {
+    padding: 0.1em 0.32em;
+    border-radius: 5px;
+    background: var(--bg-tertiary);
+    font-size: 0.86em;
+    overflow-wrap: anywhere;
+    box-decoration-break: clone;
+  }
+
+  /* Code, tables and screenshots are wider than the text. */
+  .body .code,
+  .body .table-frame,
+  .body pre.mermaid,
+  .body .zoomable {
+    margin-block: 2rem;
+  }
+
+  /* Wide things take the room they need, from the width of the text up to the page edge. */
+  .body > :is(.code, .table-frame, pre.mermaid) {
+    width: fit-content;
+    min-width: min(100%, var(--text));
+    max-width: 100%;
+  }
+
+  @media (min-width: 60em) {
+    .body {
+      margin-top: 0;
+    }
+  }
+
+  .body .code {
+    position: relative;
+  }
+
+  .body pre {
+    padding: 1.125rem 1.375rem;
+    border-radius: 12px;
+    background: var(--bg-secondary) !important;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    overflow-x: auto;
+    tab-size: 2;
+  }
+
+  .body .code pre {
+    padding-right: 3.25rem;
+  }
+
+  .body .code button {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--bg-secondary);
+    color: var(--text-muted);
+    transition:
+      color var(--fade),
+      background-color var(--fade),
+      scale var(--snap);
+  }
+
+  .body .code button:hover {
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+  }
+
+  .body .code button:active {
+    scale: 0.96;
+  }
+
+  .body .code .icon {
+    grid-area: 1 / 1;
+    transition:
+      scale var(--snap),
+      opacity var(--fade);
+  }
+
+  .body .code .icon:last-child,
+  .body .code [data-done] .icon:first-child {
+    scale: 0.6;
+    opacity: 0;
+  }
+
+  .body .code [data-done] .icon:last-child {
+    scale: 1;
+    opacity: 1;
+    color: var(--accent);
+  }
+
+  .body table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .body .table-frame {
+    overflow-x: auto;
+  }
+
+  .body .table-frame table {
+    display: table;
+  }
+
+  .body :is(th, td) {
+    min-width: 6.5rem;
+    padding: 0.625rem 1.25rem 0.625rem 0;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .body :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  .body :is(th, td)[align='right'],
+  .body :is(th, td)[style*='right'] {
+    text-align: right;
+  }
+
+  .body th {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+    font-weight: 600;
+    vertical-align: bottom;
+  }
+
+  .body img {
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+  }
+
+  .text > footer {
+    margin-top: 4rem;
+    color: var(--text-secondary);
+  }
+
+  .tags {
+    margin-bottom: 0.375rem;
+  }
+
+  .nearby {
+    margin-top: 5rem;
+  }
+
+  .resume {
+    position: fixed;
+    z-index: 4;
+    bottom: 1.25rem;
+    left: 50%;
+    max-width: calc(100vw - 2rem);
+    padding: 0.625rem 1.125rem;
+    border-radius: 999px;
+    background: var(--text-primary);
+    color: var(--bg-primary);
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+    transform: translateX(-50%);
+    animation: resume var(--move) 0.4s backwards;
+  }
+
+  .resume span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @keyframes resume {
+    from {
+      transform: translate(-50%, 4rem);
+    }
+  }
+
+  @media (max-width: 40em) {
+    .body {
+      margin-top: 2rem;
+      font-size: 1.0625rem;
+      line-height: 1.65;
+    }
+
+    .body h2 {
+      margin-top: 2.75rem;
+      font-size: 1.375rem;
+    }
+
+    .body pre {
+      font-size: 0.8125rem;
+    }
+
+    .body > .code,
+    .body > pre.mermaid {
+      width: auto;
+      max-width: none;
+      margin-inline: calc(-1 * var(--gutter));
+    }
+
+    .body .code pre,
+    .body pre.mermaid {
+      border-radius: 0;
+      padding-inline: var(--gutter);
+    }
+  }
+</style>
