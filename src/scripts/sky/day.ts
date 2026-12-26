@@ -39,12 +39,16 @@ const clock = (minutes: number) => {
   return `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'am' : 'pm'}`;
 };
 
+// EST in winter, EDT in summer.
+const zoned = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'short' });
+const zone = () => zoned.formatToParts(new Date()).find(({ type }) => type === 'timeZoneName')!.value;
+
 function label() {
-  const time = clock(hour()), text = chosen === null ? `${time} in Miami` : time;
+  const text = `${clock(hour())} ${zone()}`;
   if (output.textContent !== text) {
     output.textContent = text;
     input.setAttribute('aria-valuetext', text);
-    document.querySelectorAll('[data-hour]').forEach((el) => (el.textContent = `, ${time}`));
+    document.querySelectorAll('[data-hour]').forEach((el) => (el.textContent = text));
   }
   if (chosen === null) input.value = String(Math.floor(hour() / 5) * 5);
   button.hidden = chosen === null;

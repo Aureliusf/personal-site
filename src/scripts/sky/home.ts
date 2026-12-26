@@ -166,7 +166,7 @@ async function start() {
     lead(settle);
     run();
   } catch (error) {
-    console.warn('Keeping the still sky:', error);
+    console.warn('Keeping the still picture:', error);
     sky = null;
     root.classList.remove('sky-wait', 'sky-late');
   }

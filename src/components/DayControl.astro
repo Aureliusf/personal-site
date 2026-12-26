@@ -9,11 +9,11 @@
         <path class="path" />
         <circle r="6" />
       </svg>
-      <input type="range" min="0" max="1435" step="5" aria-label="Time of day in Miami" />
+      <input type="range" min="0" max="1435" step="5" id="hour" />
     </div>
     <p><output></output><button type="button" hidden>Back to now</button></p>
+    <label class="where" for="hour">Change the time of day on this page</label>
   </form>
-  <p class="where">The Asturias coast, on Miami time</p>
 </div>
 
 <script>
@@ -78,6 +78,7 @@
   }
 
   .where {
+    display: block;
     font-size: 0.9375rem;
     font-weight: 540;
     line-height: 1.3;

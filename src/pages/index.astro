@@ -30,8 +30,8 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
     </div>
 
     <div class="words">
-      <a href="#contact" data-drop>Drop to the coast</a>
-      <p>The sky over Asturias, on Miami time<span data-hour></span></p>
+      <a href="#contact" data-drop>Get in touch</a>
+      <p data-hour></p>
     </div>
   </header>
 
@@ -247,6 +247,11 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
     font-weight: 540;
     line-height: 1.35;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Holds its line until the script writes the time. */
+  .words p {
+    min-height: 1.35em;
   }
 
   .words a {

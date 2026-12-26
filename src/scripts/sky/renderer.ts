@@ -70,7 +70,7 @@ export function createSky(canvas: HTMLCanvasElement, clouds: TexImageSource, coa
     }
     gl!.linkProgram(program);
     if (gl!.getProgramParameter(program, gl!.LINK_STATUS)) return program;
-    console.warn('Sky shader failed:', gl!.getProgramInfoLog(program), ...gl!.getAttachedShaders(program)!.map((s) => gl!.getShaderInfoLog(s)));
+    console.warn('Shader failed:', gl!.getProgramInfoLog(program), ...gl!.getAttachedShaders(program)!.map((s) => gl!.getShaderInfoLog(s)));
     return null;
   }
   const program = build(vertex, fragment), drawFleet = createFleet(gl, build);
