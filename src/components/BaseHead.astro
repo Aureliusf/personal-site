@@ -35,12 +35,14 @@ const personSchema = {
 };
 
 // Runs before first paint so the page never flashes the wrong hour. `sky` in sessionStorage is
-// the time a visitor picked with the control on the home page.
+// the time a visitor picked with the control on the home page. `sky-wait` holds the home page's still
+// back while the live scene loads, and lets go by itself if that takes long or never happens.
 const setMoment = `(function(){${miamiClock}${sunAt}${momentOf}
 var c=miamiClock(new Date()),m=c.minutes,r=document.documentElement;
 try{var s=sessionStorage.getItem('sky');if(s!==null)m=Number(s)}catch(e){}
 var p=sunAt(m,c.day,c.offset),n=momentOf(p.alt,p.rising);
-r.dataset.moment=n;r.classList.add('js')})()`;
+r.dataset.moment=n;r.classList.add('js');
+if(window.WebGL2RenderingContext){r.classList.add('sky-wait');setTimeout(function(){r.classList.remove('sky-wait')},5000)}})()`;
 ---
 
 <head>

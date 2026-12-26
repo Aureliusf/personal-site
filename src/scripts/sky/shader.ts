@@ -262,7 +262,9 @@ void main() {
 
   vec3 c;
   if (p.y > line) {
-    float squash = max((hy - surface) / horizonY, .02);
+    // How much water shows now, against how much a screen shows at rest. The rest depth never nears zero,
+    // even where a tall hero starts with its horizon close to the bottom edge.
+    float squash = max((hy - surface) / (horizonY + .8 * max(heroHeight - 1., 0.)), .02);
     c = p.y > hy ? scene(p, hy, true) : sea(p, hy, squash);
     vec4 b = boats(p, hy, 0.);
     c = c * (1. - b.a) + b.rgb;

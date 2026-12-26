@@ -1,7 +1,7 @@
 // Runs the home page: works out the hour, wires the time control and drives the live scene.
-// The renderer, the clouds and the coast load after the page has settled. If anything is missing, or the
-// browser cannot draw them, the pre-rendered still for the hour stays in place instead. A visitor who
-// prefers less motion gets the same scene, drawn once for their window and hour.
+// The renderer, the clouds and the coast load after the page has settled, over a plain gradient of the hour.
+// If they are slow or missing, or the browser cannot draw them, the pre-rendered still for the hour takes
+// their place. A visitor who prefers less motion gets the same scene, drawn once for their window and hour.
 import { miamiClock, momentOf, moonPhase, sunAt } from './sun.mjs';
 import { linear } from './palette';
 import type { Box } from './compose';
@@ -79,6 +79,11 @@ button.addEventListener('click', () => {
   choose(null);
   input.focus();
 });
+// The browser only scrolls the range itself into view. The time under it has to show too.
+const whole = form.parentElement!;
+const reveal = () => form.querySelector(':focus-visible') && (whole.offsetHeight < innerHeight ? whole : form).scrollIntoView({ block: 'nearest' });
+form.addEventListener('focusin', () => requestAnimationFrame(reveal));
+form.addEventListener('input', reveal);
 form.addEventListener('submit', (event) => event.preventDefault());
 
 // ---- The live scene ------------------------------------------------------------------------
@@ -87,7 +92,7 @@ let sky: Sky | null = null;
 let quality = 1; // share of full resolution, lowered on slow machines
 let page: number[] | null = null;
 let last = 0;
-// The still and the live scene start at the same moment of the race, so one fades into the other.
+// The still and the live scene open on the same moment of the race.
 let time = 0;
 let slow = 0;
 let frame = 0;
@@ -166,7 +171,7 @@ function once() {
 }
 
 async function start() {
-  if (sky || !('WebGL2RenderingContext' in window)) return;
+  if (sky) return;
   try {
     const [{ createSky, openingTime }, ...pictures] = await Promise.all([
       import('./renderer'),
@@ -176,9 +181,9 @@ async function start() {
     resize();
     const made = createSky(canvas, pictures[0], pictures[1]);
     pictures.forEach((p) => p.close());
-    if (!made) return;
+    if (!made) throw new Error('no WebGL');
     sky = made;
-    // Compile and draw once behind the still, then fade across.
+    // Compile and draw once out of sight, then fade in.
     const before = performance.now();
     place(shown);
     page = linear(getComputedStyle(root).getPropertyValue('--bg-primary').trim());
@@ -189,16 +194,24 @@ async function start() {
       quality = 0.5;
       resize();
     }
+    if (!root.classList.contains('sky-wait')) {
+      // The still is up by now. It leaves before the scene comes.
+      root.classList.add('sky-late');
+      await new Promise((done) => setTimeout(done, still.matches ? 0 : 400));
+      if (!sky) return;
+    }
     root.classList.add('sky-live');
     run();
   } catch (error) {
     console.warn('Keeping the still sky:', error);
+    sky = null;
+    root.classList.remove('sky-wait', 'sky-late');
   }
 }
 
 canvas.addEventListener('webglcontextlost', () => {
   cancelAnimationFrame(frame);
-  root.classList.remove('sky-live');
+  root.classList.remove('sky-live', 'sky-late', 'sky-wait');
   sky = null;
 });
 // Also when a late font or a larger text size moves the words without moving the window.
@@ -216,7 +229,6 @@ addEventListener('scroll', () => sky && still.matches && once(), { passive: true
 document.addEventListener('visibilitychange', run);
 still.addEventListener('change', () => {
   if (sky) run();
-  else start();
 });
 
 form.hidden = false;
@@ -229,5 +241,9 @@ setInterval(() => {
   if (!sky) place((shown = now()));
   else if (still.matches) once();
 }, 5000);
-if (document.readyState === 'complete') start();
+// Ask first, so a browser without WebGL shows its picture at once and downloads nothing it cannot use.
+const probe = document.createElement('canvas').getContext('webgl2');
+probe?.getExtension('WEBGL_lose_context')?.loseContext();
+if (!probe) root.classList.remove('sky-wait');
+else if (document.readyState === 'complete') start();
 else addEventListener('load', start, { once: true });

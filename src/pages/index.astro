@@ -117,12 +117,12 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
     width: 100%;
     height: 100lvh;
     opacity: 0;
-    transition: opacity 0.9s ease;
     pointer-events: none;
   }
 
   :global(.sky-live) #sky {
     opacity: 1;
+    transition: opacity 0.9s ease;
   }
 
   /* One composition: links, name and role at the top in normal flow, the time control on the water, and
@@ -141,22 +141,42 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
     color: #fff;
   }
 
-  /* Three pictures, each used only up to its own proportions, so the sky is never cropped away. */
+  /* While the scene loads there is only the colour of the hour, with nothing in it that could stand
+     somewhere else a moment later. */
   .still {
     position: absolute;
     inset: 0;
     z-index: -2;
-    background: var(--deep) var(--moment-wide) 50% 100% / cover no-repeat;
+    background: var(--moment-plain);
+  }
+
+  /* The picture is for browsers that cannot draw the scene, and for a slow connection.
+     Three of them, each used only up to its own proportions, so the sky is never cropped away. */
+  .still::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--moment-wide) 50% 100% / cover no-repeat;
+  }
+
+  :global(:is(.sky-wait, .sky-live)) .still::before {
+    display: none;
+  }
+
+  /* The scene came after the picture: back to plain colour first, so the two never overlap. */
+  :global(.sky-late) .still::before {
+    opacity: 0;
+    transition: opacity 0.4s ease;
   }
 
   @media (max-aspect-ratio: 4/7) {
-    .still {
+    .still::before {
       background-image: var(--moment-tall);
     }
   }
 
   @media (min-aspect-ratio: 9/5) {
-    .still {
+    .still::before {
       background-image: var(--moment-pano);
     }
   }
@@ -188,6 +208,10 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
     z-index: -1;
     inset: -45%;
     background: radial-gradient(closest-side, rgb(6 20 48 / 0.34), rgb(6 20 48 / 0.24) 50%, rgb(6 20 48 / 0.07) 82%, transparent);
+  }
+
+  :global(.sky-wait) .lead::before {
+    display: none;
   }
 
   /* On a small phone the text may reach the cloud in the picture. */
@@ -433,6 +457,11 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
     .work article > :global(figure) {
       grid-column: 8 / -1;
       grid-row: 1;
+    }
+
+    /* Its introduction is short and its figure tall. The heading comes first. */
+    .work article:nth-of-type(2) {
+      align-items: start;
     }
 
     .work article:nth-of-type(3) > div {

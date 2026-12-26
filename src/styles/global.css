@@ -21,6 +21,7 @@
   --deep-ink: #ffe3c0;
   --code-bg: #261d3c;
   --code-text: #f6e0d0;
+  --moment-plain: linear-gradient(#204079, #3b446b 38%, #504a62 52%, #8c6f64 70%, #655f6a 80%, #232c3c);
   --moment-wide: url('/sky/golden-wide.webp');
   --moment-pano: url('/sky/golden-pano.webp');
   --moment-tall: url('/sky/golden-tall.webp');
@@ -45,6 +46,7 @@
   --deep-ink: #fbe0dc;
   --code-bg: #1f2344;
   --code-text: #f0dfe6;
+  --moment-plain: linear-gradient(#2a447e, #414671 38%, #554e6c 52%, #826c70 70%, #6a6475 80%, #292e40);
   --moment-wide: url('/sky/dawn-wide.webp');
   --moment-pano: url('/sky/dawn-pano.webp');
   --moment-tall: url('/sky/dawn-tall.webp');
@@ -68,6 +70,7 @@
   --deep-ink: #d8ebf1;
   --code-bg: #0a2e43;
   --code-text: #d2e6ec;
+  --moment-plain: linear-gradient(#2a4780, #284b7a 38%, #3e557d 52%, #687789 70%, #4b687c 80%, #142d3e);
   --moment-wide: url('/sky/morning-wide.webp');
   --moment-pano: url('/sky/morning-pano.webp');
   --moment-tall: url('/sky/morning-tall.webp');
@@ -91,6 +94,7 @@
   --deep-ink: #d8efea;
   --code-bg: #07323d;
   --code-text: #d0e9e6;
+  --moment-plain: linear-gradient(#103f83, #1c477d 38%, #324f7c 52%, #5f7790 70%, #31596b 80%, #0b2836);
   --moment-wide: url('/sky/noon-wide.webp');
   --moment-pano: url('/sky/noon-pano.webp');
   --moment-tall: url('/sky/noon-tall.webp');
@@ -114,6 +118,7 @@
   --deep-ink: #dce8ef;
   --code-bg: #0d2236;
   --code-text: #d5e2ea;
+  --moment-plain: linear-gradient(#112047, #212d52 38%, #323758 52%, #625e72 70%, #474960 80%, #131c2f);
   --moment-wide: url('/sky/dusk-wide.webp');
   --moment-pano: url('/sky/dusk-pano.webp');
   --moment-tall: url('/sky/dusk-tall.webp');
@@ -137,6 +142,7 @@
   --deep-ink: #d5e3f0;
   --code-bg: #04111e;
   --code-text: #cfdeec;
+  --moment-plain: linear-gradient(#0a0f1b, #0a1222 38%, #0d1529 52%, #182941 70%, #0f1b2b 80%, #060b13);
   --moment-wide: url('/sky/night-wide.webp');
   --moment-pano: url('/sky/night-pano.webp');
   --moment-tall: url('/sky/night-tall.webp');

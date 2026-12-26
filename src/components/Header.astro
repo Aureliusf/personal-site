@@ -106,6 +106,7 @@ const navLinks = [
   }
 
   .over .bar {
+    container-type: inline-size;
     max-width: none;
     padding: 0;
   }
@@ -115,12 +116,26 @@ const navLinks = [
   }
 
   /* Six links on one line, or three over three. A lone "Email" on a second line looks like a mistake. */
-  @media (max-width: 23.99em) {
+  @container (max-width: 18.07em) {
     .over nav {
       display: grid;
       grid-template-columns: repeat(3, auto);
       justify-content: start;
       gap: 0 clamp(0.5rem, 15vw - 1.5rem, 1.5rem);
+    }
+  }
+
+  /* Enlarged text on a small screen: two columns, and then as many links on a line as fit. */
+  @container (max-width: 8.5em) {
+    .over nav {
+      grid-template-columns: repeat(2, auto);
+    }
+  }
+
+  @container (max-width: 6.8em) {
+    .over nav {
+      display: flex;
+      gap: 0 0.75rem;
     }
   }
 

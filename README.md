@@ -79,7 +79,8 @@ colours by hour, the shader, the fleet and the page controller. `fleet.ts` build
 sail trim from the time alone, and draws them upright and mirrored into a texture that the shader lays into the scene.
 `compose.ts` decides the layout: the page measures its links, name and role, and the mountains, clouds and moon are
 fitted round them, in the live scene and in the stills alike. A visitor who prefers less motion gets the scene drawn
-once for their window. The stills show until it loads, and stay if there is no WebGL.
+once for their window. Until the scene is ready there is only a plain gradient of the hour. The stills are for
+browsers without WebGL, and for loads that take more than five seconds.
 Three scripts make the assets, and their output is committed:
 
 - `node scripts/sky/bake-clouds.mjs` grows and lights the clouds into `static/sky/clouds.webp`.
