@@ -70,3 +70,35 @@ LiteLLM key used by a machine that already has a `t3` source, or its tokens coun
 
 Add `--publish` to commit the file straight to `main` on GitHub instead, which
 deploys the site. The file must already exist there.
+
+## The sky
+
+The site's design is called Nubes, clouds in Spanish. The home page is one way down, drawn in WebGL: it opens in the
+high sky over a sea of clouds with the Picos de Europa standing out of it, the text goes by inside the clouds, and the
+page ends under them at the coast of Asturias, where a few Optimist dinghies race round two buoys. The light is the
+sun's at the current hour in Miami, and the control by the water moves it on every page.
+
+`src/scripts/sky/` holds all of it:
+
+- `home.ts` measures where the text and the clearings are and tells the renderer where on the way down the page is.
+- `shader.ts` draws the three parts: over the clouds, inside them and under them. Layers move at their own pace.
+  Behind text the cloud keeps its shape, but its brightness stays inside a band (`BAND` in `home.ts`) that the inks in
+  `global.css` are picked for. Change one and check the other.
+- `compose.ts` fits the horizon, mountains, big cloud and moon round the words at the top and at the coast.
+- `fleet.ts` builds the boats, works out their course and sail trim from the time alone, and draws them upright and
+  mirrored into a texture that the shader lays into the scene.
+- `day.ts` runs the hour and the control. `sun.mjs` and `palette.ts` hold the sun's position and the colours by hour.
+
+A visitor who prefers less motion gets the same scene painted once, fixed to the page. Until the scene is ready there is
+only a plain gradient of the hour. The stills are for browsers without WebGL, for loads that take more than five
+seconds, and for inner pages. Three scripts make the assets, and their output is committed:
+
+- `node scripts/sky/bake-clouds.mjs` grows and lights the clouds into `static/sky/clouds.webp` and the sea of clouds
+  into `deck.webp`. `ONLY=deck` bakes just that one.
+- `node scripts/sky/bake-coast.mjs` raises, erodes and lights the cliffs, the sierra and the Picos de Europa into
+  `static/sky/coast.webp`. Add `--draft --preview out.png` to look at a quick version. If the villages move, copy the
+  house positions it prints into `fleet.ts`, where their windows are lit.
+- `node scripts/sky/stills.mjs` renders the stills and the share image. It needs `CHROMIUM` and `PUPPETEER` set to a
+  Chromium binary and a `puppeteer-core` folder, and is much faster with `--gpu`. Rerun it after changing the shader,
+  the layout, the palette, the page colours, the fleet, the clouds or the coast. `--sheet --time=0,5,10` makes contact
+  sheets.

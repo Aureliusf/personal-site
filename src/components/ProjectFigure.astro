@@ -1,0 +1,592 @@
+---
+// The private projects have no screenshots, so each gets a figure of what it does. Counts come from
+// agent-profile.ts. The emails and invoices are made-up examples, and the captions say so.
+interface Props {
+  project: string;
+}
+
+const { project } = Astro.props;
+const range = (count: number) => Array.from({ length: count }, (_, i) => i);
+
+// SageBridge: one request, worded three ways.
+const prompts = [
+  { name: 'Less defined', text: 'open POs by vendor?' },
+  { name: 'Original email', text: 'Hi, can you send me the open POs by vendor for June? I need the totals too. Thanks!' },
+  { name: 'More defined', text: 'List every purchase order still open on June 30, grouped by vendor. Show PO number, order date and open amount, with a subtotal per vendor and a grand total.' },
+];
+
+// AP invoices: one that agrees with the ERP and one that does not.
+const invoices = [
+  {
+    id: 'match', result: 'Approve', number: 'INV-1001',
+    rows: [['PO', '4471', '4471'], ['Quantity', '40', '40'], ['Unit price', '12.50', '12.50'], ['Total', '500.00', '500.00']],
+  },
+  {
+    id: 'differ', result: 'Manual review', number: '2002-B',
+    rows: [['PO', '4472', '4472'], ['Quantity', '24', '18'], ['Unit price', '30.00', '30.00'], ['Total', '720.00', '540.00']],
+  },
+];
+
+// Gateway: five lanes into one gate, in percent of the picture. The script below uses the same numbers.
+const lanes = [12, 31, 50, 69, 88];
+---
+{project === 'SageBridge' && (
+  <figure class="evals">
+    <ol class="prompts">
+      {prompts.map((p) => (
+        <li>
+          <span class="label">{p.name}</span>
+          <q>{p.text}</q>
+        </li>
+      ))}
+    </ol>
+    <p class="label">15 report types</p>
+    <svg class="types" viewBox="0 0 446 34" aria-hidden="true">
+      {range(15).map((i) => (
+        <g transform={`translate(${i * 30} 0)`}>
+          <path class="sheet" d="M1 1h16l8 8v24H1z" />
+          {range(4).map((k) => {
+            const y = 13 + k * 4.6, cut = 9 + ((i * 7 + k * 5) % 9);
+            return i % 3 === 0
+              ? <path d={`M5 ${y}h${cut - 3}M${cut + 5} ${y}H21`} />
+              : i % 3 === 1
+                ? <path d={`M${6 + k * 4.6} 29v${-4 - ((i * 5 + k * 7) % 11)}`} />
+                : <path d={`M5 ${y}H${k === 3 ? 21 : cut + 3}`} />;
+          })}
+        </g>
+      ))}
+    </svg>
+    <p class="label">150 runs</p>
+    <div class="runs" aria-hidden="true">
+      {range(150).map((i) => <i class={i < 130 ? 'same' : undefined} style={`--i:${i}`} />)}
+    </div>
+    <p class="result"><strong>130 of 150</strong> gave the same report a person had made for the original request.</p>
+    <figcaption>The release evaluation. Each request was tested as the original email, in a vaguer version and in a more exact one. The wording here is an example.</figcaption>
+  </figure>
+)}
+{project === 'AP invoice pipeline' && (
+  <figure class="ap">
+    <div class="cases">
+      {invoices.map((invoice) => (
+        <div class={`case ${invoice.id}`}>
+          <div class="pdf" aria-hidden="true">
+            <span class="tag">PDF</span>
+            <b>Invoice</b>
+            <span class="small">{invoice.number}</span>
+            <span class="bars"><i /><i /><i /></span>
+            {invoice.rows.map(([name, value]) => <span class="field"><span>{name}</span><mark>{value}</mark></span>)}
+            <span class="bars foot"><i /><i /></span>
+          </div>
+          <table>
+            <thead><tr><td /><th scope="col">From PDF</th><th scope="col">In ERP</th><td /></tr></thead>
+            <tbody>
+              {invoice.rows.map(([name, read, held], i) => (
+                <tr class={read === held ? undefined : 'off'} style={`--i:${i}`}>
+                  <th scope="row">{name}</th><td>{read}</td><td>{held}</td>
+                  <td>
+                    <svg viewBox="0 0 16 16" role="img" aria-label={read === held ? 'same' : 'different'}>
+                      <path d={read === held ? 'M2.5 8.5l3.7 3.8L13.5 4' : 'M3.5 3.5l9 9M12.5 3.5l-9 9'} />
+                    </svg>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+    </div>
+    <fieldset>
+      <legend class="sr-only">Show an example invoice that ends in</legend>
+      {invoices.map((invoice, i) => (
+        <label><input type="radio" name="ap-invoice" value={invoice.id} checked={i === 0} /><span>{invoice.result}</span></label>
+      ))}
+    </fieldset>
+    <figcaption>The pipeline reads each PDF into fields and compares them with the purchase order and goods receipt in the ERP. If they agree, the invoice is approved. If not, a person reviews it. Both invoices are examples.</figcaption>
+  </figure>
+)}
+{project === 'Santa and LiteLLM gateway' && (
+  <figure class="gateway">
+    <p class="count"><strong>About 110 million</strong> <span>tokens a week, from five AI agents through one gateway</span></p>
+    <div class="flow">
+      <div class="ends" aria-hidden="true"><span>5 agents</span><span>LiteLLM</span><span>Models</span></div>
+      <div class="picture" aria-hidden="true">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          {lanes.map((y) => <path d={`M2 ${y}C34 ${y} 34 50 60 50`} />)}
+          <path d="M60 50H100" />
+        </svg>
+        <canvas></canvas>
+        {lanes.map((y) => <i class="agent" style={`top:${y}%`} />)}
+        <i class="gate" />
+      </div>
+    </div>
+    <figcaption>The agents send their model requests through LiteLLM on Santa, the server I run. <span class="live" hidden>Each dot is one token, at the average weekly rate.</span></figcaption>
+  </figure>
+)}
+
+<script>
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  /** Calls back whenever the element comes into view or leaves it. */
+  const watch = (el: Element, change: (seen: boolean) => void, threshold = 0) =>
+    new IntersectionObserver(([entry]) => change(entry.isIntersecting), { threshold }).observe(el);
+
+  // The runs come in once, the first time someone sees them.
+  const evals = document.querySelector<HTMLElement>('.evals');
+  if (evals && !still.matches) {
+    evals.classList.add('waiting');
+    watch(evals.querySelector('.runs')!, (seen) => seen && evals.classList.replace('waiting', 'filling'), 0.4);
+  }
+
+  // The two invoices take turns until the reader picks one.
+  const ap = document.querySelector<HTMLElement>('.ap');
+  if (ap && !still.matches) {
+    const picks = [...ap.querySelectorAll('input')];
+    let timer = 0, picked = false;
+    ap.classList.add('playing');
+    const stop = () => { picked = true; clearInterval(timer); ap.classList.remove('playing'); };
+    ap.querySelector('fieldset')!.addEventListener('pointerdown', stop);
+    picks.forEach((input) => { input.addEventListener('change', stop); input.addEventListener('focus', stop); });
+    watch(ap, (seen) => {
+      clearInterval(timer);
+      if (seen && !picked) timer = window.setInterval(() => { picks.find((input) => !input.checked)!.checked = true; }, 6500);
+    }, 0.4);
+  }
+
+  const gateway = document.querySelector<HTMLElement>('.gateway');
+  if (gateway) {
+    const RATE = 110e6 / (7 * 24 * 3600); // tokens a second
+    const TRIP = 5; // seconds from an agent to the edge
+    const canvas = gateway.querySelector('canvas')!, g = canvas.getContext('2d')!;
+    const [number, words] = gateway.querySelectorAll<HTMLElement>('.count > *');
+    const lanes = [12, 31, 50, 69, 88];
+    const chance = (i: number, k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+    gateway.querySelector<HTMLElement>('.live')!.hidden = false;
+
+    const draw = (time: number) => {
+      const scale = Math.min(devicePixelRatio, 2), w = canvas.clientWidth, h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * scale) || canvas.height !== Math.round(h * scale)) {
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+      }
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = getComputedStyle(canvas).color;
+      const size = w > 700 ? 2.6 : 2;
+      for (let i = Math.floor((time - TRIP) * RATE); i < time * RATE; i++) {
+        const age = (time - i / RATE) / TRIP + (chance(i, 1) - 0.5) * 0.08;
+        if (age < 0 || age > 1) continue;
+        const lane = lanes[Math.floor(chance(i, 2) * 5)], stray = chance(i, 3) + chance(i, 4) - 1;
+        let x = 0, y = 50, spread = 0.028;
+        if (age < 0.6) {
+          const t = age / 0.6, a = (1 - t) ** 3, b = 3 * t * (1 - t) ** 2, c = 3 * t * t * (1 - t), d = t ** 3;
+          x = a * 2 + (b + c) * 34 + d * 60;
+          y = (a + b) * lane + (c + d) * 50;
+          spread = 0.028 + 0.035 * Math.sin(t * Math.PI);
+        } else {
+          const t = (age - 0.6) / 0.4;
+          x = 60 + t * 40;
+          spread = 0.028 + 0.1 * t;
+        }
+        g.fillRect((x / 100) * w, (y / 100 + stray * spread) * h - size / 2, size, size);
+      }
+    };
+
+    if (still.matches) {
+      draw(100);
+      new ResizeObserver(() => draw(100)).observe(canvas);
+    } else {
+      let frame = 0;
+      const tick = () => {
+        const time = performance.now() / 1000;
+        draw(time + TRIP);
+        number.textContent = Math.round(time * RATE).toLocaleString('en-US');
+        frame = requestAnimationFrame(tick);
+      };
+      words.textContent = 'tokens since you opened this page, at the average of about 110 million a week';
+      watch(gateway, (seen) => {
+        cancelAnimationFrame(frame);
+        if (seen) tick();
+      });
+    }
+  }
+</script>
+
+<style>
+  figure {
+    min-width: 0;
+    container-type: inline-size;
+  }
+
+  .label, q, .pdf, table, .ends {
+    font-family: 'Commit Mono', ui-monospace, monospace;
+    font-weight: 400;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    letter-spacing: -0.02em;
+  }
+
+  .label {
+    color: var(--text-secondary);
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  figcaption {
+    margin-top: 1.25rem;
+    max-width: 34rem;
+    font-size: 1rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+
+  /* ---- Evals ---- */
+  .prompts {
+    margin-bottom: 1.5rem;
+  }
+
+  .prompts li {
+    padding-block: 0.7rem;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .prompts li:last-child {
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .prompts .label {
+    display: block;
+  }
+
+  .prompts li:nth-child(2) .label {
+    color: var(--accent);
+  }
+
+  q {
+    display: block;
+    color: var(--text-primary);
+  }
+
+  @container (min-width: 26rem) {
+    .prompts li {
+      display: grid;
+      grid-template-columns: 7.75rem 1fr;
+      gap: 1rem;
+    }
+  }
+
+  .types {
+    margin: 0.5rem 0 1.5rem;
+    stroke-width: 1.4;
+    color: var(--text-secondary);
+  }
+
+  .types .sheet {
+    fill: var(--bg-tertiary);
+    stroke: none;
+  }
+
+  .runs {
+    display: grid;
+    grid-template-columns: repeat(30, 1fr);
+    gap: clamp(2px, 0.9cqw, 5px);
+    margin-top: 0.5rem;
+  }
+
+  .runs i {
+    aspect-ratio: 1;
+    border-radius: 1px;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  .runs .same {
+    background: var(--accent);
+    box-shadow: none;
+  }
+
+  .waiting .runs i {
+    opacity: 0;
+  }
+
+  .filling .runs i {
+    animation: arrive 0.25s ease-out calc(var(--i) * 14ms) backwards;
+  }
+
+  @keyframes arrive {
+    from { opacity: 0; transform: scale(0.3); }
+  }
+
+  .result {
+    margin-top: 0.9rem;
+    line-height: 1.35;
+  }
+
+  .result strong {
+    color: var(--accent);
+  }
+
+  /* ---- Invoices ---- */
+  .cases {
+    display: grid;
+  }
+
+  .case {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .ap:has([value='match']:checked) .differ,
+  .ap:has([value='differ']:checked) .match {
+    visibility: hidden;
+  }
+
+  .pdf {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 0.76;
+    padding: 9%;
+    overflow: hidden;
+    background: #f4f1ea;
+    color: #2a3238;
+    font-size: 0.75rem;
+    clip-path: polygon(0 0, calc(100% - 1.5rem) 0, 100% 1.5rem, 100% 100%, 0 100%);
+  }
+
+  .pdf b {
+    font: 640 1.0625rem/1.2 'Ysabeau Office Variable', sans-serif;
+  }
+
+  .tag {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 0.1rem 0.4rem;
+    background: #b3261e;
+    color: #fff;
+  }
+
+  .bars {
+    display: grid;
+    gap: 4px;
+    margin-block: 0.6rem auto;
+  }
+
+  .bars i {
+    height: 3px;
+    background: #c9c6be;
+  }
+
+  .bars i:nth-child(2) { width: 72%; }
+  .bars i:nth-child(3) { width: 45%; }
+  .bars.foot { margin-block: auto 0.6rem; width: 55%; }
+
+  .field {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.25rem;
+    margin-block: 0.12rem;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  mark {
+    padding-inline: 0.2rem;
+    background: #ffd58f;
+    color: inherit;
+  }
+
+  /* The second vendor lays its invoice out another way. */
+  .differ .pdf b { order: -2; align-self: flex-end; }
+  .differ .pdf .small { order: -2; align-self: flex-end; }
+  .differ .field { flex-direction: row-reverse; justify-content: flex-end; gap: 0.6rem; }
+  .differ .bars { justify-items: end; }
+  .differ .bars.foot { justify-items: start; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th, td {
+    padding-block: 0.5rem;
+    font-weight: 400;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  th[scope='row'] { text-align: left; }
+  thead, th[scope='row'] { color: var(--text-secondary); }
+  tbody tr { border-top: 1px solid var(--border-strong); }
+  tbody td:last-child { width: 1.75rem; }
+
+  table svg {
+    width: 1rem;
+    margin-left: auto;
+    stroke-width: 2;
+  }
+
+  .off td {
+    color: var(--accent);
+  }
+
+  @container (max-width: 25rem) {
+    .case { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+    .pdf { aspect-ratio: auto; width: 62%; min-height: 14rem; padding: 1rem; margin-inline: auto; }
+  }
+
+  /* Zoomed in as far as 200% on a phone, the field names get a line of their own. */
+  @container (max-width: 13.5rem) {
+    .pdf { width: 100%; }
+    .case table, .case tbody { display: block; }
+    .case thead { display: none; }
+    .case tr { display: grid; grid-template-columns: 1fr 1fr 1.25rem; padding-block: 0.4rem; }
+    .case tbody :is(th, td) { padding-block: 0; }
+    .case th { grid-column: 1 / -1; }
+    .ap fieldset { grid-template-columns: 1fr; }
+  }
+
+  fieldset {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+
+  label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  label input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  label span {
+    display: block;
+    padding: 0.6rem 0.25rem;
+    white-space: nowrap;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    text-align: center;
+    font-weight: 640;
+    color: var(--text-secondary);
+  }
+
+  label:hover span {
+    color: var(--text-primary);
+  }
+
+  label input:checked + span {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  label input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  /* Read the page, fill the rows, compare, decide. */
+  .playing:has([value='match']:checked) .match,
+  .playing:has([value='differ']:checked) .differ {
+    & mark { animation: read 0.3s ease-out 0.5s backwards; }
+    & tbody td { animation: show 0.3s ease-out calc(0.9s + var(--i) * 0.22s) backwards; }
+    & tbody td:nth-child(3) { animation-delay: calc(2s + var(--i) * 0.22s); }
+    & tbody td:last-child { animation-delay: calc(2.15s + var(--i) * 0.22s); }
+  }
+
+  .playing label input:checked + span {
+    animation: decide 0.3s ease-out 3.2s backwards;
+  }
+
+  @keyframes read { from { background: transparent; } }
+  @keyframes show { from { opacity: 0; } }
+  @keyframes decide { from { background: transparent; border-color: var(--border-strong); color: var(--text-secondary); } }
+
+  /* ---- Gateway ---- */
+  .count {
+    line-height: 1.3;
+  }
+
+  .count strong {
+    display: block;
+    font-size: clamp(2.75rem, 13cqw, 5.5rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .flow {
+    margin-top: 1.75rem;
+  }
+
+  .ends {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9375rem;
+  }
+
+  .ends span:nth-child(2) {
+    position: absolute;
+    left: 60%;
+    transform: translateX(-50%);
+    color: var(--accent);
+  }
+
+  .picture {
+    position: relative;
+    height: clamp(11rem, 26cqw, 17rem);
+    margin-top: 0.5rem;
+  }
+
+  .picture svg, canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .picture path {
+    stroke-opacity: 0.25;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .agent {
+    position: absolute;
+    left: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: -0.5625rem;
+    border-radius: 4px;
+    background: var(--text-primary);
+  }
+
+  .gate {
+    position: absolute;
+    left: 60%;
+    top: 12%;
+    bottom: 12%;
+    width: 0.625rem;
+    margin-left: -0.3125rem;
+    border-radius: 3px;
+    background: linear-gradient(var(--accent) 0 38%, transparent 38% 62%, var(--accent) 62%);
+  }
+
+  @media (forced-colors: active) {
+    .runs .same, .agent, .gate, .bars i { forced-color-adjust: none; }
+    label input:checked + span { outline: 2px solid Highlight; }
+  }
+</style>

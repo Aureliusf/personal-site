@@ -1,189 +1,487 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostPreview from '../components/PostPreview.astro';
-import AboutContent from '../components/AboutContent.astro';
-import { getCollection, type CollectionEntry } from 'astro:content';
+import Header from '../components/Header.astro';
+import ProjectFigure from '../components/ProjectFigure.astro';
+import { getCollection } from 'astro:content';
+import { profile } from '../data/agent-profile';
 
-const allPosts = (await getCollection('posts')).sort(
-  (a: CollectionEntry<'posts'>, b: CollectionEntry<'posts'>) =>
-    b.data.date.valueOf() - a.data.date.valueOf()
-);
-
-const featuredPosts = allPosts
-  .filter((post: CollectionEntry<'posts'>) => post.data.featured)
-  .slice(0, 4);
-
-const featuredPostData = featuredPosts.map((post: CollectionEntry<'posts'>) => {
-  const year = post.data.date.getUTCFullYear();
-  const tags = post.data.tags || [];
-  const techStack = tags.slice(0, 3).join(' + ');
-  const meta = `${year} ${techStack ? '· ' + techStack : ''}`;
-  return {
-    slug: post.id,
-    title: post.data.title,
-    meta: meta,
-    highlight: post.data.highlight,
-    github: post.data.github
-  };
-});
-
-const featuredSlugs = new Set(featuredPosts.map((p: CollectionEntry<'posts'>) => p.id));
-const recentPosts = allPosts
-  .slice(0, 10);
-
-const allTags = allPosts
-  .flatMap((post: CollectionEntry<'posts'>) => post.data.tags || [])
-  .filter((tag): tag is string => tag !== null && tag !== undefined)
-  .filter((tag) => tag !== 'featured');
-
-const tagCounts = allTags.reduce((acc, tag) => {
-  acc[tag] = (acc[tag] || 0) + 1;
-  return acc;
-}, {} as Record<string, number>);
-
-const uniqueTags = Object.entries(tagCounts)
-  .sort((a, b) => b[1] - a[1])
-  .slice(0, 10)
-  .map(([tag]) => tag);
+const posts = (await getCollection('posts')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 6);
+const find = (name: string) => {
+  const project = profile.projects.find((p) => p.name === name);
+  if (!project) throw new Error(`No project called ${name} in agent-profile.ts`);
+  return project;
+};
+// The platform he built and runs comes first, straight under the top of the clouds.
+const measured = ['Santa and LiteLLM gateway', 'SageBridge', 'AP invoice pipeline'].map(find);
+const sites = ['saradm.com', 'ResumeQuiver'].map(find);
+const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link) => link.url.startsWith('/'))!.url;
 ---
 
-<BaseLayout title="Aurelio Florez | AI and Operations Engineer">
-  <section class="mb-12 pb-8 border-b border-[var(--border)]">
-    <div >
-      <h1 class="text-2xl font-semibold mb-4 text-[var(--text-primary)]">
-        <span class="radar-name">Aurelio Florez</span>
-      </h1>
-      <AboutContent compact={true} />
-    </div>
-  </section>
+<BaseLayout title="Aurelio Florez | AI and Operations Engineer" home>
+  <canvas id="sky" slot="top" aria-hidden="true"></canvas>
 
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-    <div class="lg:col-span-8">
-      <section class="mb-12">
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="section-header">Projects</h2>
-          <a href="/projects" class="text-sm text-accent-pink link-underline">
-            View all →
-          </a>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="project-item card-hover hover-glow overflow-hidden">
-            <a href="/posts/saradmcom-fashion-portfolio-site" class="block">
-              <div class="aspect-[16/10] mb-3 -mx-4 -mt-4 overflow-hidden">
-                <picture>
-                  <source srcset="/images/webp/saradm-preview.webp" type="image/webp" />
-                  <img 
-                    src="/images/saradm-preview.png" 
-                    alt="saradm.com preview"
-                    class="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                    loading="lazy"
-                    decoding="async"
-                    width="800"
-                    height="481"
-                  />
-                </picture>
-              </div>
-              <div class="project-title link-underline">Portfolio Site for Fashion Stylist</div>
-              <div class="project-meta">Astro + Sanity CMS on Cloudflare</div>
-              <div class="project-metrics">99.9% uptime · Lighthouse perf. 100</div>
-            </a>
-          </div>
-          <div class="project-item card-hover hover-glow overflow-hidden">
-            <a href="/posts/resumequiver" class="block">
-              <div class="aspect-[16/10] mb-3 -mx-4 -mt-4 overflow-hidden">
-                <picture>
-                  <source srcset="/images/webp/resumequiver.webp" type="image/webp" />
-                  <img 
-                    src="/images/resumequiver-preview.png" 
-                    alt="ResumeQuiver preview"
-                    class="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                    loading="lazy"
-                    decoding="async"
-                    width="800"
-                    height="481"
-                  />
-                </picture>
-              </div>
-              <div class="project-title link-underline">ResumeQuiver</div>
-              <div class="project-meta">TypeScript + React + Vercel</div>
-              <div class="project-metrics">YAML-based · BYOK AI</div>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {featuredPostData.length > 0 && (
-        <section class="mb-12">
-          <h2 class="section-header mb-6">Featured Posts</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {featuredPostData.map((item) => (
-              <div class="project-item card-hover hover-glow relative">
-                <a href={`/posts/${item.slug}`} class="block">
-                  <div class="project-title link-underline">
-                    {item.title}
-                  </div>
-                  <div class="project-meta">{item.meta}</div>
-                  {item.highlight && (
-                    <div class="project-metrics">{item.highlight}</div>
-                  )}
-                </a>
-                {item.github && (
-                  <a href={item.github} target="_blank" rel="noopener noreferrer" class="project-github hover:text-[var(--accent)] transition-colors mt-2 inline-flex items-center">
-                    <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-                    </svg>
-                    <span class="text-xs">{item.github.replace('https://github.com/', '')}</span>
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section>
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="section-header">Recent Posts</h2>
-          <a href="/archives" class="text-sm text-accent-pink link-underline">
-            View all →
-          </a>
-        </div>
-        <div class="border-t border-[var(--border)]">
-          {recentPosts.map((post: CollectionEntry<'posts'>) => (
-            <PostPreview post={post} />
-          ))}
-        </div>
-      </section>
+  <header class="hero" id="hero" slot="top">
+    <div class="still" aria-hidden="true"></div>
+    <Header overSky />
+    <div class="lead" id="lead">
+      <h1>Aurelio <br />Florez</h1>
+      <p>AI and operations engineer in Miami. I turn loosely defined business problems into production systems.</p>
     </div>
 
-    <aside class="lg:col-span-4 space-y-8">
-      <section class="content-block card-hover">
-        <h3 class="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 pb-2 border-b border-[var(--border)]">
-          Technologies
-        </h3>
-        <div class="flex flex-wrap gap-2">
-          {uniqueTags.map((skill) => (
-            <a href={`/tags/${skill}`} class="tag hover-scale">{skill}</a>
-          ))}
-        </div>
-      </section>
+    <div class="words">
+      <a href="#contact" data-drop>Drop to the coast</a>
+      <p>The sky over Asturias, on Miami time<span data-hour></span></p>
+    </div>
+  </header>
 
-      <section class="content-block card-hover">
-        <h3 class="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 pb-2 border-b border-[var(--border)]">
-          Connect
-        </h3>
-        <div class="space-y-2 text-sm">
-          <a href="https://github.com/aureliusf" class="block text-accent-pink link-underline" target="_blank" rel="noopener noreferrer">
-            github.com/aureliusf
+  <div class="below">
+    <section class="wrap work" aria-labelledby="work">
+      <h2 id="work" class="sr-only">Projects</h2>
+      {measured.map((project) => (
+        <article>
+          <div>
+            <h3>{project.name}</h3>
+            <p>{project.description}</p>
+            <p class="aside">{project.evidence[project.name === 'SageBridge' ? 0 : 2]}.</p>
+            {project.context && <p class="aside">{project.context}.</p>}
+          </div>
+          <ProjectFigure project={project.name} />
+        </article>
+      ))}
+    </section>
+
+    <div class="clearing" aria-hidden="true"></div>
+
+    <section class="wrap sites" aria-label="Sites you can visit">
+      {sites.map((project) => (
+        <article>
+          <a href={caseStudy(project)} tabindex="-1" aria-hidden="true">
+            <img src={project.image!.src} alt="" width={project.image!.width} height={project.image!.height} loading="lazy" decoding="async" />
           </a>
-          <a href="https://www.linkedin.com/in/aurelioflorez/" class="block text-accent-pink link-underline" target="_blank" rel="noopener noreferrer">
-            linkedin.com/in/aurelioflorez
-          </a>
-          <a href="/resume.pdf" class="block text-accent-pink link-underline">
-            Download Resume
-          </a>
-        </div>
-      </section>
-    </aside>
+          <h3><a href={caseStudy(project)}>{project.name}</a></h3>
+          <p>{project.description}</p>
+          <p class="aside">{project.name === 'saradm.com' ? `${project.evidence[3]}.` : `${project.evidence[1]}.`}</p>
+        </article>
+      ))}
+      <p class="all"><a href="/projects">See all {profile.projects.length} projects</a></p>
+    </section>
+
+    <section class="wrap writing">
+      <h2>Writing</h2>
+      <div>
+        {posts.map((post) => <PostPreview post={post} />)}
+        <p class="all"><a href="/archives">Every post since 2021</a></p>
+      </div>
+    </section>
+
+    <div class="clearing" aria-hidden="true"></div>
+
+    <section class="wrap path">
+      <h2>Experience</h2>
+      <div>
+        {profile.experience.map((job) => (
+          <article>
+            <h3>{job.organization}</h3>
+            <p class="aside">{job.role}, {job.location}<br />{job.dates}</p>
+            <p>{job.summary}</p>
+          </article>
+        ))}
+        {profile.education.map((school) => (
+          <article>
+            <h3>{school.school}</h3>
+            <p class="aside">{school.degree}{'detail' in school && `, ${school.detail}`}<br />{school.dates}</p>
+          </article>
+        ))}
+      </div>
+    </section>
   </div>
 </BaseLayout>
+
+<script>
+  import '../scripts/sky/home';
+</script>
+
+<style>
+  /* The live scene sits behind the whole page, all the way down to the boats. */
+  #sky {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100lvh;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  :global(.sky-live) #sky {
+    opacity: 1;
+    transition: opacity 0.9s ease;
+  }
+
+  /* One composition: links, name and role in the open sky, then always some sky and peaks, then the clouds with the
+     way down on them. Nothing here is placed by eye against the picture. The page measures this text and the
+     scene keeps its peaks, moon and clouds clear of it (scripts/sky/compose.ts). */
+  .hero {
+    --edge: clamp(1.25rem, 5vw, 4.5rem);
+    /* Lined up with the page below, moving out to the left as the screen gets wider than 16:9. */
+    --side: max(var(--edge), 5vw, (100vw - 80rem) / 2 + var(--edge) - max(0px, 100vw - 178svh) * 0.8);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(13rem, 1fr);
+    min-height: 100svh;
+    padding: clamp(0.75rem, 3svh, 2rem) var(--edge) clamp(1rem, 3.5svh, 2.25rem) var(--side);
+    color: #fff;
+  }
+
+  /* While the scene loads there is only the colour of the hour, with nothing in it that could stand
+     somewhere else a moment later. */
+  .still {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: var(--moment-plain);
+  }
+
+  /* The picture is for browsers that cannot draw the scene, and for a slow connection.
+     Three of them, each used only up to its own proportions, so the sky is never cropped away. */
+  .still::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--moment-top-wide) 50% 100% / cover no-repeat;
+  }
+
+  /* Its lowest clouds go over into the page. */
+  .still::after {
+    content: '';
+    position: absolute;
+    inset: 70% 0 0;
+    background: linear-gradient(transparent, var(--bg-primary) 92%);
+  }
+
+  :global(:is(.sky-wait, .sky-live)) .still::before {
+    display: none;
+  }
+
+  /* The scene came after the picture: back to plain colour first, so the two never overlap. */
+  :global(.sky-late) .still::before {
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  @media (max-aspect-ratio: 4/7) {
+    .still::before {
+      background-image: var(--moment-top-tall);
+    }
+  }
+
+  @media (min-aspect-ratio: 9/5) {
+    .still::before {
+      background-image: var(--moment-top-pano);
+    }
+  }
+
+  :global(.sky-live) .still {
+    visibility: hidden;
+    transition: visibility 0s 1s;
+  }
+
+  .lead {
+    padding-top: clamp(0.75rem, 3.2svh, 2.75rem);
+  }
+
+  /* The picture that stands in for the scene cannot measure the text, so the text brings its own shade:
+     an ellipse that hugs it and fades out before its box ends. It stays behind the links. */
+  :global(:root:not(.sky-live)) .hero {
+    overflow: clip;
+  }
+
+  :global(:root:not(.sky-live)) .lead {
+    position: relative;
+    z-index: -1;
+    width: fit-content;
+  }
+
+  :global(:root:not(.sky-live)) .lead::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -45%;
+    background: radial-gradient(closest-side, rgb(6 20 48 / 0.34), rgb(6 20 48 / 0.24) 50%, rgb(6 20 48 / 0.07) 82%, transparent);
+  }
+
+  :global(.sky-wait) .lead::before {
+    display: none;
+  }
+
+  /* On a small phone the text may reach the cloud in the picture. */
+  @media (max-width: 30em) {
+    :global(:root:not(.sky-live)) .lead::before {
+      background: radial-gradient(closest-side, rgb(6 20 48 / 0.6) 40%, rgb(6 20 48 / 0.46) 72%, rgb(6 20 48 / 0.16) 90%, transparent);
+    }
+  }
+
+  h1 {
+    margin-left: -0.035em;
+    font-size: min(10vw, 16svh);
+    font-weight: 600;
+    line-height: 0.86;
+    letter-spacing: -0.035em;
+  }
+
+  .lead p {
+    max-width: 17em;
+    margin-top: clamp(0.75rem, 2.6svh, 1.75rem);
+    font-size: clamp(1.0625rem, max(min(5.2vw, 1.1875rem), min(1.75vw, 2.7svh)), 2rem);
+    font-weight: 540;
+    line-height: 1.32;
+  }
+
+  /* On the clouds, in the page's own ink. */
+  .words {
+    align-self: end;
+    justify-self: start;
+    color: var(--text-primary);
+    font-weight: 540;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .words a {
+    display: inline-block;
+    font-size: 1.3125rem;
+    font-weight: 640;
+    text-decoration-color: currentColor;
+  }
+
+  .words a::after {
+    content: '';
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin: 0 0.15em 0.22em 0.55em;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  /* A phone on its side: the name on one line leaves room for the peaks. */
+  @media (max-height: 30em) and (min-aspect-ratio: 5/4) {
+    .hero {
+      grid-template-rows: auto auto minmax(9.5rem, 1fr);
+    }
+
+    h1 {
+      font-size: min(9vw, 17svh);
+    }
+
+    h1 br {
+      display: none;
+    }
+
+    .lead {
+      padding-top: 0.25rem;
+    }
+
+    .lead p {
+      max-width: 27em;
+      margin-top: 0.5rem;
+    }
+  }
+
+  /* A little cloud before the work begins. */
+  .below {
+    padding-top: clamp(4rem, 14vh, 9rem);
+  }
+
+  /* Open air between two layers of cloud. */
+  .clearing {
+    height: clamp(24rem, 92svh, 78rem);
+    background: var(--moment-gap) 50% 50% / cover no-repeat;
+    mask-image: linear-gradient(transparent, #000 30% 70%, transparent);
+  }
+
+  :global(:is(.sky-wait, .sky-live)) .clearing {
+    background: none;
+  }
+
+  .below > section + section {
+    margin-top: clamp(7rem, 15vw, 13rem);
+  }
+
+  .work {
+    display: grid;
+    gap: clamp(5rem, 11vw, 9rem);
+  }
+
+  .work article {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .work h3 {
+    font-size: clamp(min(2.25rem, 12vw), 5vw, 4rem);
+    line-height: 1;
+    letter-spacing: -0.025em;
+  }
+
+  .work h3 + p {
+    max-width: 32rem;
+    margin-top: 1.1rem;
+    font-size: clamp(1.1875rem, 1.6vw, 1.3125rem);
+  }
+
+  .aside {
+    max-width: 32rem;
+    margin-top: 0.75rem;
+  }
+
+  .sites {
+    display: grid;
+    gap: 3.5rem;
+  }
+
+  .sites img {
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+  }
+
+  .sites h3 {
+    margin-top: 1.25rem;
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+  }
+
+  .sites h3 + p {
+    max-width: 32rem;
+    margin-top: 0.5rem;
+  }
+
+  .all {
+    font-size: 1.3125rem;
+    font-weight: 640;
+  }
+
+  .writing,
+  .path {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .writing .all {
+    margin-top: 1.75rem;
+  }
+
+  .path article + article {
+    margin-top: 2.5rem;
+  }
+
+  .path article > p:last-child {
+    max-width: 34rem;
+    margin-top: 0.5rem;
+  }
+
+  .path .aside {
+    margin-top: 0.35rem;
+  }
+
+  /* The cloud goes on for a while under the last words. */
+  .path {
+    padding-bottom: clamp(12rem, 44svh, 40rem);
+  }
+
+  @media (max-width: 47.99em) {
+    h1 {
+      font-size: min(22vw, 13svh);
+    }
+  }
+
+  @media (min-width: 48em) {
+    .work article {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: end;
+      column-gap: 1.5rem;
+    }
+
+    .work article > div {
+      grid-column: 1 / span 6;
+      grid-row: 1;
+    }
+
+    .work article > :global(figure) {
+      grid-column: 8 / -1;
+      grid-row: 1;
+    }
+
+    /* Its introduction is short and its figure tall. The heading comes first. */
+    .work article:nth-of-type(2) {
+      align-items: start;
+    }
+
+    .work article:nth-of-type(3) > div {
+      grid-column: 7 / -1;
+    }
+
+    .work article:nth-of-type(3) > :global(figure) {
+      grid-column: 1 / span 5;
+    }
+
+    .work article:nth-of-type(1) > div {
+      grid-column: 1 / span 8;
+    }
+
+    .work article:nth-of-type(1) > :global(figure) {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      margin-top: 1rem;
+    }
+
+    .sites {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 1.5rem;
+      row-gap: 2.5rem;
+    }
+
+    .sites article:nth-of-type(1) {
+      grid-column: 1 / span 7;
+    }
+
+    .sites article:nth-of-type(2) {
+      grid-column: 8 / -1;
+      margin-top: clamp(6rem, 15vw, 14rem);
+    }
+
+    .sites .all {
+      grid-column: 1 / span 6;
+      align-self: end;
+    }
+
+    .writing,
+    .path {
+      grid-template-columns: 3fr 9fr;
+      column-gap: 1.5rem;
+    }
+
+    .path article {
+      display: grid;
+      grid-template-columns: 4fr 5fr;
+      gap: 0 1.5rem;
+    }
+
+    .path h3 {
+      grid-column: 1;
+    }
+
+    .path .aside {
+      grid-column: 1;
+    }
+
+    .path article > p:last-child:not(.aside) {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      margin-top: 0;
+    }
+  }
+</style>

@@ -1,0 +1,94 @@
+---
+// The time of day, along the sun's path over Miami. It moves the light on every page. scripts/sky/day.ts runs it.
+---
+<div class="place">
+  <form class="day" id="day" aria-label="Time of day" hidden>
+    <div class="arc">
+      <svg viewBox="0 0 288 56" aria-hidden="true">
+        <path class="horizon" d="M0 34H288" />
+        <path class="path" />
+        <circle r="6" />
+      </svg>
+      <input type="range" min="0" max="1435" step="5" aria-label="Time of day in Miami" />
+    </div>
+    <p><output></output><button type="button" hidden>Back to now</button></p>
+  </form>
+  <p class="where">The Asturias coast, on Miami time</p>
+</div>
+
+<script>
+  import '../scripts/sky/day';
+</script>
+
+<style>
+  .place {
+    width: min(18rem, 100%);
+    text-shadow: 0 1px 8px rgb(0 18 36 / 0.55);
+  }
+
+  .arc {
+    position: relative;
+  }
+
+  .arc svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.5;
+  }
+
+  .arc .horizon {
+    stroke-opacity: 0.45;
+    stroke-width: 1;
+  }
+
+  .arc circle {
+    fill: #fff;
+    stroke: none;
+  }
+
+  .arc input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  .arc:focus-within:has(:focus-visible) {
+    outline: 2px solid #fff;
+    outline-offset: 6px;
+    border-radius: 2px;
+  }
+
+  .day p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+    min-height: 1.6rem;
+    font-size: 1rem;
+    font-weight: 560;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .where {
+    font-size: 0.9375rem;
+    font-weight: 540;
+    line-height: 1.3;
+  }
+
+  .day button {
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+
+  .day button:focus-visible {
+    outline-color: #fff;
+  }
+</style>

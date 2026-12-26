@@ -134,7 +134,7 @@ The initial implementation was functional but cramped. UI density matters for to
 > *"Can we make the columns user resizable? Keep the resize between sessions as well. Add an overlay button on the bottom left to reset the columns to default."*
 
 Kimi then made the changes in one shot, implementing drag handles with visual feedback, enforcing min/max width constraints, and persisting panel widths to localStorage.
-The reset button calls localStorage.removeItem('panelWidths') and restores the default three-column layout.
+The reset button calls `localStorage.removeItem('panelWidths')` and restores the default three-column layout.
 
 ### Theme System
 
@@ -346,6 +346,6 @@ This approach provides production monitoring without tracking user data.
 
 The resume builder is complete and deployed. It serves its purpose: YAML editing, bullet library with selection, AI assistance, and professional PDF export. It won't write your resume for you. You still need accomplishments to describe. But it removes the friction from the process.
 
-If you want to free yourself up from word documents and formatting hell, you can give it a try at [resume-quiver][https://resume-quiver.vercel.app/]
+If you want to free yourself up from word documents and formatting hell, you can give it a try at [resume-quiver](https://resume-quiver.vercel.app/).
 And if you like to modify the template or run it yourself, check-out: [github.com/Aureliusf/ResumeQuiver](https://github.com/Aureliusf/ResumeQuiver)
 

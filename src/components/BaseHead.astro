@@ -1,10 +1,8 @@
 ---
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
-import '@fontsource/jetbrains-mono/400.css';
-import '@fontsource/jetbrains-mono/500.css';
-import interRegular from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
+import '@fontsource-variable/ysabeau-office/wght.css';
+import '@fontsource/commit-mono/400.css';
+import textFace from '@fontsource-variable/ysabeau-office/files/ysabeau-office-latin-wght-normal.woff2?url';
+import { miamiClock, momentOf, sunAt } from '../scripts/sky/sun.mjs';
 import { absoluteUrl, profile } from '../data/agent-profile';
 
 interface Props {
@@ -12,9 +10,11 @@ interface Props {
   description?: string;
   type?: 'website' | 'article';
   publishedTime?: Date;
+  /** The page with the live scene. */
+  home?: boolean;
 }
 
-const { title, description = profile.summary, type = 'website', publishedTime } = Astro.props;
+const { title, description = profile.summary, type = 'website', publishedTime, home = false } = Astro.props;
 const canonicalUrl = new URL(Astro.url.pathname, profile.siteUrl).toString();
 const ogImage = absoluteUrl('/images/og.png');
 const ogImageAlt = `${profile.name}, AI and Operations Engineer, aurelioflorez.com`;
@@ -35,6 +35,16 @@ const personSchema = {
   knowsAbout: profile.focus,
   mainEntityOfPage: absoluteUrl('/llms.txt'),
 };
+
+// Runs before first paint so the page never flashes the wrong hour. `sky` in sessionStorage is
+// the time a visitor picked with the control at the bottom of a page. `sky-wait` holds the home page's stills
+// back while the live scene loads, and lets go by itself if that takes long or never happens.
+const setMoment = `(function(){${miamiClock}${sunAt}${momentOf}
+var c=miamiClock(new Date()),m=c.minutes,r=document.documentElement;
+try{var s=sessionStorage.getItem('sky');if(s!==null)m=Number(s)}catch(e){}
+var p=sunAt(m,c.day,c.offset),n=momentOf(p.alt,p.rising);
+r.dataset.moment=n;r.classList.add('js');
+if(${home}&&window.WebGL2RenderingContext){r.classList.add('sky-wait');setTimeout(function(){r.classList.remove('sky-wait')},5000)}})()`;
 ---
 
 <head>
@@ -69,10 +79,7 @@ const personSchema = {
   <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
   
   <!-- Preload critical fonts -->
-  <link rel="preload" href={interRegular} as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href={textFace} as="font" type="font/woff2" crossorigin />
   
-  <!-- Theme initialization script - inlined and minimal -->
-  <script is:inline>
-    (function(){var m=window.matchMedia('(prefers-color-scheme: dark)');function a(){var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',t==='dark'||(!t&&m.matches)?'dark':'light')}a();m.addEventListener('change',a)})();
-  </script>
+  <script is:inline set:html={setMoment} />
 </head>

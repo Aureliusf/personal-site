@@ -1,73 +1,62 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostPreview from '../components/PostPreview.astro';
-import { getCollection, type CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
 
-const allPosts = (await getCollection('posts')).sort(
-  (a: CollectionEntry<'posts'>, b: CollectionEntry<'posts'>) =>
-    b.data.date.valueOf() - a.data.date.valueOf()
-);
-
-// Group posts by year
-const postsByYear = allPosts.reduce((acc: { [key: string]: CollectionEntry<'posts'>[] }, post) => {
-  const year = post.data.date.getUTCFullYear().toString();
-  if (!acc[year]) {
-    acc[year] = [];
-  }
-  acc[year].push(post);
-  return acc;
-}, {});
-
-const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a));
-
-// Get all unique tags
-const allTags = [...new Set(allPosts.flatMap(post => post.data.tags || []))].sort();
+const posts = (await getCollection('posts')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const years = [...new Set(posts.map((post) => post.data.date.getUTCFullYear()))];
+const tags = [...new Set(posts.flatMap((post) => post.data.tags || []))].sort((a, b) => a.localeCompare(b));
 ---
 
 <BaseLayout title="Archives - Aurelio Florez">
-  <div class="mb-8 pb-6 border-b border-[var(--border)]">
-    <h1 class="text-2xl font-semibold mb-2 text-[var(--text-primary)]">Archives</h1>
-    <p class="text-[var(--text-muted)] text-sm">
-      {allPosts.length} posts across {years.length} years
-    </p>
-  </div>
+  <h1>Writing</h1>
+  <p class="mt-5 max-w-[38rem]">Notes on things I built, broke or compared, newest first.</p>
 
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-    <!-- Main content -->
-    <div class="lg:col-span-9">
-      {years.map((year) => (
-        <section class="mb-8">
-          <h2 class="text-lg font-semibold mb-4 text-[var(--accent)] font-mono">{year}</h2>
-          <div class="border-t border-[var(--border)]">
-            {postsByYear[year].map((post: CollectionEntry<'posts'>) => (
-              <PostPreview post={post} />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
+  {years.map((year) => (
+    <section>
+      <h2>{year}</h2>
+      <div>
+        {posts.filter((post) => post.data.date.getUTCFullYear() === year).map((post) => <PostPreview post={post} full />)}
+      </div>
+    </section>
+  ))}
 
-    <!-- Sidebar -->
-    <aside class="lg:col-span-3">
-      <section class="content-block sticky top-4 card-hover">
-        <h3 class="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 pb-2 border-b border-[var(--border)]">
-          Tags
-        </h3>
-        {allTags.length > 0 ? (
-          <div class="flex flex-wrap gap-2">
-            {allTags.map((tag) => (
-              <a 
-                href={`/tags/${tag}`} 
-                class="tag hover-scale hover:bg-[var(--accent)] hover:text-[var(--bg-primary)]"
-              >
-                #{tag}
-              </a>
-            ))}
-          </div>
-        ) : (
-          <p class="text-sm text-[var(--text-muted)]">No tags yet</p>
-        )}
-      </section>
-    </aside>
-  </div>
+  <section>
+    <h2>Topics</h2>
+    <ul>
+      {tags.map((tag) => <li><a href={`/tags/${tag}`}>{tag}</a></li>)}
+    </ul>
+  </section>
 </BaseLayout>
+
+<style>
+  section {
+    display: grid;
+    gap: 0.5rem 1.5rem;
+    margin-top: clamp(3.5rem, 7vw, 6rem);
+  }
+
+  h2 {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.4rem;
+  }
+
+  @media (min-width: 48em) {
+    section {
+      grid-template-columns: 3fr 9fr;
+    }
+
+    h2 {
+      padding-top: 0.8rem;
+    }
+
+    ul {
+      padding-top: 1.2rem;
+    }
+  }
+</style>

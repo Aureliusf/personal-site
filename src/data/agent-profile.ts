@@ -32,7 +32,7 @@ const experience: readonly AgentExperience[] = [
       'Built SageBridge, a governed read-only MCP server that replaced about 15 monthly Sage 100 reporting requests.',
       'Built an AP invoice pipeline that removed about 26 hours of manual PO verification in its first 20 days.',
       'Built 16 production Claude skills and onboarded five nontechnical employees. Four became recurring users across finance, sales operations, and field service.',
-      'Built a 150-run release evaluation for executive reports. Roughly 130 runs matched the records and totals in historical human reports.',
+      'Built a 150-run release evaluation for executive reports. 130 of 150 runs matched the records and totals in historical human reports.',
     ],
     technologies: [
       'JavaScript',
@@ -71,7 +71,7 @@ const projects: readonly AgentProject[] = [
       'A governed read-only MCP server for the Sage 100 ERP. Its 12 MCP endpoints wrap 60 approved ERP operations.',
     evidence: [
       'Replaced about 15 monthly reporting requests that previously required accounting to export and combine reports',
-      'Roughly 130 of 150 release-evaluation runs matched the records and totals in historical human reports',
+      '130 of 150 release-evaluation runs matched the records and totals in historical human reports',
     ],
     technologies: ['MCP', 'C#', '.NET', 'Ruby', 'JavaScript', 'Sage 100'],
     visibility: 'private',
