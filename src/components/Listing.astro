@@ -87,6 +87,7 @@ const rules = listings
   .listing {
     /* How long the deciding line has the reader to itself. */
     --then: 0.34s;
+    container-type: inline-size;
     min-width: 0;
   }
 
@@ -376,6 +377,13 @@ const rules = listings
     .test code {
       display: block;
       font-size: 0.75rem;
+    }
+  }
+
+  /* Large text on a phone: three tabs no longer fit their longest words side by side. */
+  @container (max-width: 11rem) {
+    .tabs {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 

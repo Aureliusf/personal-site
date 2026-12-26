@@ -319,8 +319,9 @@ const stats = [
   /* The words stand beside the diagram, and the four habits in one row under it. */
   @media (min-width: 150em) {
     .work {
+      --diagram: 80rem;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--diagram));
       gap: 6rem;
       align-items: center;
     }
@@ -333,6 +334,18 @@ const stats = [
 
     .panels {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 200em) {
+    .work {
+      --diagram: 102.4rem;
+    }
+  }
+
+  @media (min-width: 280em) {
+    .work {
+      --diagram: 128rem;
     }
   }
 

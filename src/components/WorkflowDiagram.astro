@@ -132,6 +132,12 @@ const trails = [
 </div>
 
 <style>
+  /* The diagram is drawn for the room it gets here, not for the window, so it always fits. */
+  .workflow {
+    container-type: inline-size;
+    max-width: var(--diagram, 80rem);
+  }
+
   .key {
     display: flex;
     flex-wrap: wrap;
@@ -222,7 +228,7 @@ const trails = [
     }
   }
 
-  @media (max-width: 63.99em) {
+  @container not (min-width: 57.59rem) {
     ol {
       margin-top: 1rem;
       max-width: 36rem;
@@ -271,8 +277,9 @@ const trails = [
     }
   }
 
-  /* Wide: five columns on a 64rem grid, scaled to the page. */
-  @media (min-width: 64em) {
+  /* Wide: five columns on a 64rem grid. Each scale below starts where 64rem times that scale fits;
+     the hundredth less is for widths that land exactly on it and round down. */
+  @container (min-width: 57.59rem) {
     .chart {
       position: relative;
       width: 64rem;
@@ -372,31 +379,37 @@ const trails = [
     }
   }
 
-  @media (min-width: 64em) and (max-width: 69.99em) {
+  @container (min-width: 57.59rem) {
     .chart {
       zoom: 0.9;
     }
   }
 
-  @media (min-width: 80em) {
+  @container (min-width: 63.99rem) {
+    .chart {
+      zoom: 1;
+    }
+  }
+
+  @container (min-width: 71.99rem) {
     .chart {
       zoom: 1.125;
     }
   }
 
-  @media (min-width: 110em) {
+  @container (min-width: 79.99rem) {
     .chart {
       zoom: 1.25;
     }
   }
 
-  @media (min-width: 200em) {
+  @container (min-width: 102.39rem) {
     .chart {
       zoom: 1.6;
     }
   }
 
-  @media (min-width: 280em) {
+  @container (min-width: 127.99rem) {
     .chart {
       zoom: 2;
     }
