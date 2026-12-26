@@ -58,15 +58,15 @@ const spans = [
   {kind === 'boundary' && (
     <>
       <svg viewBox="0 0 480 190" aria-hidden="true">
-        <path class="wire" d="M44 95H168" />
-        <path class="wire reach" d="M184 95H436" />
+        <path class="wire" d="M44 95H138" />
+        <path class="wire reach" d="M154 95H436" />
         <circle class="ring" cx="32" cy="95" r="12" />
-        <g class="ends">{Array.from({ length: 12 }, (_, i) => <rect class:list={{ hit: i === 5 }} x="170" y={9 + i * 14.6} width="12" height="11" rx="3" />)}</g>
+        <g class="ends">{Array.from({ length: 12 }, (_, i) => <rect class:list={{ hit: i === 5 }} x="140" y={9 + i * 14.6} width="12" height="11" rx="3" />)}</g>
         <g class="ops">{Array.from({ length: 60 }, (_, i) => <circle class:list={{ hit: i === 27 }} cx={232 + Math.floor(i / 10) * 24} cy={14 + (i % 10) * 18} r="4.5" />)}</g>
         <rect class="erp" x="436" y="71" width="40" height="48" rx="9" />
         <circle class="call" cx="44" cy="95" r="4.5" />
       </svg>
-      <p class="labels boundary"><span>Agent</span><span>12 endpoints</span><span>60 approved operations</span><span>ERP</span></p>
+      <p class="labels boundary"><span>Agent</span><span><b>12</b> endpoints</span><span><b>60</b> approved operations</span><span>ERP</span></p>
       <figcaption>
         <span class="say" aria-live="polite">Agents can only call what an endpoint wraps, and every operation only reads.</span>
         <span class="controls"><button type="button" data-do="read">Read</button><button type="button" data-do="write">Write</button></span>
@@ -109,7 +109,7 @@ const spans = [
       </svg>
       <p class="labels gateway"><span>Models</span><span>LiteLLM</span><span>Five agents</span></p>
       <div class="drill">
-        <p><output class="timer">0</output> s <span>after host boot</span></p>
+        <p><output class="timer">36</output> s <span>after host boot</span></p>
         <div class="track">
           <i class="fill"></i>
           <span style="left: 52.78%"><b>SSH back</b> 19 s</span>
@@ -179,6 +179,7 @@ const spans = [
 
 <style>
   .mini {
+    container-type: inline-size;
     padding: 1.25rem;
     border-radius: 14px;
     background: var(--bg-secondary);
@@ -219,7 +220,8 @@ const spans = [
     display: grid;
     margin-top: 0.25rem;
     color: var(--text-muted);
-    font-size: 0.8125rem;
+    /* Tied to the drawing above, so larger text cannot push one label into the next. */
+    font-size: min(0.8125rem, 5.2cqi);
     line-height: 1.35;
   }
 
@@ -412,12 +414,22 @@ const spans = [
   }
 
   .boundary {
-    grid-template-columns: 24% 25% 24% 1fr;
-    margin-top: 0.625rem;
+    /* Centred under the drawing at 30.4% and 60.8% of its width. */
+    grid-template-columns: 15.2% 30.4% 30.4% 1fr;
+    align-items: baseline;
+    margin-top: 0.75rem;
+  }
+
+  .boundary b {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
   }
 
   .boundary span:nth-child(2),
   .boundary span:nth-child(3) {
+    padding-inline: 0.375rem;
     text-align: center;
   }
 
@@ -753,6 +765,37 @@ const spans = [
 
     .span {
       grid-template-columns: 5.75rem 1fr;
+    }
+  }
+
+  /* Too narrow for the clock beside its track, or for a label on one line. */
+  @container (max-width: 17rem) {
+    .drill {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .drill .track {
+      margin-bottom: 2.5rem;
+    }
+
+    .drill .track span {
+      font-size: min(0.8125rem, 5.6cqi);
+    }
+
+    button {
+      white-space: normal;
+    }
+
+    :is(th, td) {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /* The stills of the drill: nothing flows until the gateway is back. */
+  @media (prefers-reduced-motion: reduce) {
+    :is([data-stage='down'], [data-stage='ssh']) .tokens {
+      visibility: hidden;
     }
   }
 

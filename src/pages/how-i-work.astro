@@ -33,6 +33,7 @@ const stats = [
     <a href="/ai" class="link">How many tokens does this take?</a>
   </div>
 
+  <div class="work">
   <div class="top">
     <p class="hero">
       <strong>9 steps</strong>
@@ -49,6 +50,7 @@ const stats = [
   </div>
 
   <WorkflowDiagram />
+  </div>
 
   <div class="panels">
     <section>
@@ -311,6 +313,26 @@ const stats = [
     .panels {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 3.5rem 4rem;
+    }
+  }
+
+  /* The words stand beside the diagram, and the four habits in one row under it. */
+  @media (min-width: 150em) {
+    .work {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6rem;
+      align-items: center;
+    }
+
+    .top {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 3rem;
+      margin: 0;
+    }
+
+    .panels {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 

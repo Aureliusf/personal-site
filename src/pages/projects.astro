@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Strand from '../components/Strand.astro';
 import OpenSource from '../components/OpenSource.astro';
 import ProjectBody from '../components/ProjectBody.astro';
 import { profile } from '../data/agent-profile';
@@ -26,16 +27,21 @@ import { projects } from '../data/project-views';
     </nav>
   </div>
 
-  {projects.map((project) => (
-    <article>
-      <ProjectBody project={project}>
-        <h2 id={project.id}>{project.name}</h2>
-        <p class="line">{project.line}</p>
-      </ProjectBody>
-    </article>
-  ))}
-
-  <OpenSource full />
+  <div class="sheet">
+    {projects.map((project) => (
+      <article>
+        <Strand line />
+        <ProjectBody project={project}>
+          <h2 id={project.id}>{project.name}</h2>
+          <p class="line">{project.line}</p>
+        </ProjectBody>
+      </article>
+    ))}
+    <div class="open">
+      <Strand line />
+      <OpenSource full />
+    </div>
+  </div>
 
   <p class="more">
     There is more on <a class="link" href={profile.links.github} target="_blank" rel="noopener noreferrer">GitHub</a>, and
@@ -71,8 +77,35 @@ import { projects } from '../data/project-views';
     color: var(--text-muted);
   }
 
-  article {
+  .sheet {
+    --cols: 1;
+    --between: 7rem;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--between) 7rem;
     margin-top: 6.5rem;
+  }
+
+  article,
+  .open {
+    --head: 1.0625rem;
+    --rise: var(--between);
+    position: relative;
+    min-width: 0;
+  }
+
+  /* The strand starts at the first project and stops at the open source heading. */
+  article:first-child {
+    --rise: 0rem;
+  }
+
+  article:first-child :global(.strand)::before {
+    top: var(--head);
+  }
+
+  .open {
+    --until: calc(100% - var(--rise) - var(--head));
+    grid-column: 1 / -1;
   }
 
   h2 {
@@ -93,7 +126,8 @@ import { projects } from '../data/project-views';
   }
 
   @media (max-width: 40em) {
-    article {
+    .sheet {
+      --between: 4.5rem;
       margin-top: 4rem;
     }
 
@@ -116,6 +150,57 @@ import { projects } from '../data/project-views';
     nav a {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
       gap: 1.5rem;
+    }
+  }
+
+  /* The index is a list of seven, so it folds before its lines get long. */
+  @media (min-width: 110em) {
+    nav ul {
+      columns: 2;
+      column-gap: 4rem;
+    }
+
+    nav li {
+      break-inside: avoid;
+    }
+  }
+
+  /* Two projects to a row, then three. */
+  @media (min-width: 150em) {
+    .sheet {
+      --cols: 2;
+    }
+
+    article:nth-child(2) {
+      --rise: 0rem;
+    }
+
+    article:nth-child(2) :global(.strand)::before {
+      top: var(--head);
+    }
+
+    /* The last row, except the project the open source line continues from. */
+    article:nth-child(6) {
+      --until: calc(100% - var(--rise) - var(--head));
+    }
+  }
+
+  @media (min-width: 200em) {
+    .sheet {
+      --cols: 3;
+      column-gap: 6rem;
+    }
+
+    article:nth-child(3) {
+      --rise: 0rem;
+    }
+
+    article:nth-child(3) :global(.strand)::before {
+      top: var(--head);
+    }
+
+    article:nth-child(5) {
+      --until: calc(100% - var(--rise) - var(--head));
     }
   }
 </style>

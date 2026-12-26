@@ -19,6 +19,7 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
     <p>Two stories from Hermes Agent, a project I run my own agents on, and four small repos of mine.</p>
   </div>
 
+  <div class="layout">
   <div class="stories">
     {upstream.map(({ id, name, title, story, graph, mini, record, links = [] }) => (
       <article>
@@ -57,26 +58,20 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
       </li>
     ))}
   </ul>
+  </div>
 </div>
 
 <style>
   .open-source {
-    margin-top: 4.5rem;
+    /* What fits side by side follows the room this gets, not the size of the window. */
+    container-type: inline-size;
     color: var(--text-secondary);
-  }
-
-  .full {
-    margin-top: 8rem;
   }
 
   .title {
     font-size: 1.0625rem;
     letter-spacing: -0.012em;
     color: var(--text-primary);
-  }
-
-  .open-source:not(.full) {
-    margin-top: 0;
   }
 
   .full .title {
@@ -147,6 +142,7 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
     padding: 0.125rem 0.75rem 0 0;
     font-size: 0.875rem;
     line-height: 1.25rem;
+    overflow-wrap: anywhere;
     color: var(--text-muted);
   }
 
@@ -245,6 +241,14 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
     margin-top: 0.25rem;
   }
 
+  /* The longest word, "contributor", still fits its third of the line. */
+  @media (max-width: 22em) {
+    ol li {
+      padding-right: 0.25rem;
+      font-size: 0.8125rem;
+    }
+  }
+
   /* The branch is drawn as it scrolls in. Browsers without scroll timelines show it finished. */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
@@ -265,13 +269,7 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
     }
   }
 
-  @media (max-width: 40em) {
-    .full {
-      margin-top: 5.5rem;
-    }
-  }
-
-  @media (min-width: 60em) {
+  @container (min-width: 52rem) {
     /* Rows are shared, so the drawings, the models and the links line up across the two stories. */
     .stories {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -302,6 +300,35 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
     .repos .links {
       justify-content: flex-end;
       margin-top: 0;
+    }
+  }
+
+  /* Room for a third column: the repos move up beside the stories. */
+  @container (min-width: 84rem) {
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+      gap: 5rem;
+      margin-top: 2.25rem;
+    }
+
+    .stories {
+      margin-top: 0;
+    }
+
+    .repos {
+      align-content: start;
+      gap: 1.75rem;
+      margin-top: 0;
+    }
+
+    .repos li {
+      display: block;
+    }
+
+    .repos .links {
+      justify-content: flex-start;
+      margin-top: 0.25rem;
     }
   }
 </style>

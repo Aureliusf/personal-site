@@ -4,15 +4,26 @@
 import { listings } from '../data/listings';
 
 const level = (text: string, unit: number) => (text.length - text.trimStart().length) / unit;
-// One rule per case: its lines light up one after another, everything else steps back.
+type Case = (typeof listings)[number]['cases'][number];
+// What a line is in one case: it runs, it decides, it follows the decision, or it proves the outcome.
+const marks = (id: string, one: Case, number: number) => {
+  const at = one.runs.indexOf(number);
+  const name = `${id}-${one.id}`;
+  return at < 0
+    ? []
+    : [name, one.decides === number && `${name}-decides`, at > one.runs.indexOf(one.decides) && `${name}-after`, one.proof === number && 'proof'];
+};
+// One rule per case. Lines the last case already had stay lit; the deciding line is shaded at once
+// and what follows from it arrives together, a moment later.
 const rules = listings
   .flatMap(({ id, cases }) =>
     cases.map((one) => {
-      const here = `.listing:has(#${id}-${one.id}:checked)`;
-      return `${here} .${id}-${one.id}{--on:1;transition-delay:calc(var(--${one.id})*24ms)}${here} [data-say="${id}-${one.id}"]{display:block}${here} [for="${id}-${one.id}"]{--chosen:1}`;
+      const name = `${id}-${one.id}`;
+      const here = `.listing:has(#${name}:checked)`;
+      return `${here} .${name}{--on:1}${here} .${name}-decides{--decides:1}${here} .${name}-after{transition-delay:var(--then)}${here} [data-say="${name}"]{visibility:inherit;opacity:1;transition:opacity 0.2s var(--then)}`;
     }),
   )
-  .concat(listings.map(({ id }) => `.listing:has(#show-${id}:checked) [data-panel="${id}"]{visibility:visible}.listing:has(#show-${id}:checked) [for="show-${id}"]{--chosen:1}`))
+  .concat(listings.map(({ id }) => `.listing:has(#show-${id}:checked) [data-panel="${id}"]{visibility:visible}`))
   .join('');
 ---
 
@@ -24,40 +35,35 @@ const rules = listings
       <span class="tab"><input class="sr-only" type="radio" name="show" id={`show-${id}`} checked={i === 0} /><label for={`show-${id}`}>{name}</label></span>
     ))}
   </fieldset>
-  <p class="hint">Real code from my repos. Pick a case to see which lines run.</p>
 
   <div class="panels">
-    {listings.map(({ id, title, language, repo, file, url, unit, lines, cases }) => (
+    {listings.map(({ id, title, hint, language, repo, file, url, unit, lines, cases }) => (
       <div class="panel" data-panel={id}>
-        <h2>{title}</h2>
-        <fieldset class="cases">
-          <legend class="sr-only">What happens</legend>
-          {cases.map((one, i) => (
-            <span><input class="sr-only" type="radio" name={`case-${id}`} id={`${id}-${one.id}`} checked={i === 0} /><label for={`${id}-${one.id}`}>{one.name}</label></span>
-          ))}
-        </fieldset>
+        <div class="ask">
+          <h2>{title}</h2>
+          <p class="hint">{hint}</p>
+          <fieldset class="cases">
+            <legend class="sr-only">What happens</legend>
+            {cases.map((one, i) => (
+              <span><input class="sr-only" type="radio" name={`case-${id}`} id={`${id}-${one.id}`} checked={i === 0} /><label for={`${id}-${one.id}`}>{one.name}</label></span>
+            ))}
+          </fieldset>
+          <div class="stack result" aria-live="polite">
+            {cases.map((one) => <p data-say={`${id}-${one.id}`}>{one.say}</p>)}
+          </div>
+        </div>
         <pre class="code" translate="no"><code>{lines.map((line) => {
           if (!line) return <span class="gap" aria-hidden="true">…</span>;
           const [number, text] = line;
           if (!text.trim()) return <span class="blank" />;
-          const steps = cases.flatMap((one) => {
-            const at = one.runs.indexOf(number);
-            return at < 0 ? [] : [{ id: one.id, at }];
-          });
           return (
-            <span
-              class:list={['l', steps.map((step) => `${id}-${step.id}`)]}
-              style={`--level:${level(text, unit)};${steps.map((step) => `--${step.id}:${step.at}`).join(';')}`}
-            ><i aria-hidden="true">{number}</i><span>{text.trim()}</span></span>
+            <span class:list={['l', cases.map((one) => marks(id, one, number))]} style={`--level:${level(text, unit)}`}><i aria-hidden="true">{number}</i><span>{text.trim()}</span></span>
           );
         })}</code></pre>
         <div class="foot">
-          <div aria-live="polite">
-            {cases.map((one) => (
-              <p data-say={`${id}-${one.id}`}>
-                {one.say}
-                {one.test && <span class="test">{language === 'Lean 4' ? 'Proved by' : 'Covered by'} <code>{one.test}</code></span>}
-              </p>
+          <div class="stack test">
+            {cases.map((one) => one.test && (
+              <p data-say={`${id}-${one.id}`}>{language === 'Lean 4' ? 'Proved by' : 'Covered by'} <code set:html={one.test.replaceAll('_', '_<wbr>')} /></p>
             ))}
           </div>
           <a class="link" href={url} target="_blank" rel="noopener noreferrer">{language}, from {repo}<span class="sr-only">: {file}</span></a>
@@ -79,6 +85,8 @@ const rules = listings
 
 <style>
   .listing {
+    /* How long the deciding line has the reader to itself. */
+    --then: 0.34s;
     min-width: 0;
   }
 
@@ -104,11 +112,13 @@ const rules = listings
 
   .tabs label {
     position: relative;
+    display: grid;
+    place-items: center;
     padding: 0.375rem 0.875rem;
     border-radius: 8px;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    white-space: nowrap;
+    text-align: center;
     color: var(--text-secondary);
     cursor: pointer;
     transition: color var(--fade);
@@ -141,17 +151,10 @@ const rules = listings
     outline-offset: 2px;
   }
 
-  .hint {
-    margin-top: 0.75rem;
-    font-size: 0.9375rem;
-    line-height: 1.4;
-    color: var(--text-muted);
-  }
-
   /* The panels lie on top of each other, so changing the code never moves the page. */
   .panels {
     display: grid;
-    margin-top: 1rem;
+    margin-top: 1.125rem;
   }
 
   .panel {
@@ -168,11 +171,17 @@ const rules = listings
     letter-spacing: -0.012em;
   }
 
+  .hint {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+
   .cases {
     display: flex;
     flex-wrap: wrap;
     gap: 0.125rem 1.25rem;
-    margin-top: 0.25rem;
+    margin-top: 0.375rem;
     font-size: 0.9375rem;
   }
 
@@ -197,8 +206,27 @@ const rules = listings
     text-decoration-color: var(--accent);
   }
 
+  /* Every answer keeps its place, so the tallest one sets the height and nothing below moves. */
+  .stack {
+    display: grid;
+    align-items: start;
+  }
+
+  .stack p {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    opacity: 0;
+    text-wrap: pretty;
+  }
+
+  .result {
+    margin-top: 0.375rem;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
   .code {
-    margin: 0.75rem 0 0;
+    margin: 0.875rem 0 0;
     font-family: var(--mono);
     font-size: 0.8125rem;
     line-height: 1.21875rem;
@@ -212,21 +240,26 @@ const rules = listings
 
   .l {
     --on: 0;
+    --decides: 0;
     position: relative;
     display: grid;
     grid-template-columns: 2.75rem minmax(0, 1fr);
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--accent-soft) calc(var(--decides) * 100%), transparent);
     color: color-mix(in srgb, var(--text-primary) calc(var(--on) * 100%), var(--text-muted));
-    transition: color 0.18s;
+    transition:
+      color 0.18s,
+      background-color 0.12s;
   }
 
   .l i {
     font-style: normal;
     font-variant-numeric: tabular-nums;
-    color: var(--text-muted);
+    color: color-mix(in srgb, var(--text-primary) calc(var(--decides) * 100%), var(--text-muted));
     user-select: none;
   }
 
-  /* A mark in the gutter for each line that ran. */
+  /* A mark in the gutter for each line that ran. The one that decides is larger. */
   .l::before {
     content: '';
     position: absolute;
@@ -236,9 +269,21 @@ const rules = listings
     height: 5px;
     border-radius: 50%;
     background: var(--accent);
-    scale: var(--on);
+    scale: calc(var(--on) + var(--decides) * 0.6);
     transition: scale var(--snap);
     transition-delay: inherit;
+  }
+
+  /* A theorem is not a step, so it gets a tick. */
+  .proof::before {
+    top: 0.25rem;
+    width: 5px;
+    height: 9px;
+    border: solid var(--accent);
+    border-width: 0 2px 2px 0;
+    border-radius: 0;
+    background: none;
+    rotate: 40deg;
   }
 
   .l > span {
@@ -261,26 +306,21 @@ const rules = listings
   }
 
   .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.375rem 1.5rem;
     margin-top: 0.875rem;
-    padding-top: 0.875rem;
+    padding-top: 0.75rem;
     border-top: 1px solid var(--border);
-    font-size: 0.9375rem;
-    line-height: 1.4;
+    font-size: 0.875rem;
+    line-height: 1.5;
     color: var(--text-secondary);
   }
 
-  .foot > div {
-    min-height: 3.25lh;
-  }
-
-  .foot p {
-    display: none;
-    text-wrap: pretty;
-  }
-
   .test {
-    display: block;
-    margin-top: 0.25rem;
+    min-width: 0;
     color: var(--text-muted);
   }
 
@@ -293,16 +333,30 @@ const rules = listings
   @media (max-width: 40em) {
     .tabs {
       display: grid;
-      grid-template-columns: repeat(3, auto);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .tabs label {
       padding: 0.625rem 0.25rem;
-      text-align: center;
+      text-wrap: balance;
+    }
+
+    .panels {
+      margin-top: 0.875rem;
+    }
+
+    .cases {
+      column-gap: 1rem;
+      margin-top: 0.125rem;
+      font-size: 0.875rem;
     }
 
     .cases label {
       padding-block: 0.5rem;
+    }
+
+    .result {
+      margin-top: 0.125rem;
     }
 
     .code {
@@ -319,29 +373,132 @@ const rules = listings
       left: 1.75rem;
     }
 
-    .cases {
-      column-gap: 1rem;
-      font-size: 0.875rem;
-    }
-
-    .foot > div {
-      min-height: 4.5lh;
-    }
-
     .test code {
       display: block;
       font-size: 0.75rem;
     }
+  }
 
-    .foot a {
-      display: inline-block;
-      margin-top: 0.5rem;
+  /* No room to spare: deep lines give up their indent before the type gets smaller. */
+  @media (max-width: 22em) {
+    .code {
+      --indent: 1ch;
+    }
+
+    .l {
+      grid-template-columns: 2.25rem minmax(0, 1fr);
+    }
+
+    .l::before {
+      left: 1.5625rem;
+    }
+
+    .l > span {
+      padding-left: calc(min(var(--level), 2) * var(--indent) + 2ch);
+    }
+  }
+
+  /* Wide: the choice and its answer stand beside the code. */
+  @media (min-width: 110em) {
+    h2 {
+      font-size: 1.25rem;
+      line-height: 1.7rem;
+    }
+
+    .hint {
+      margin-top: 0.375rem;
+    }
+
+    .result {
+      font-size: 1.125rem;
+    }
+
+    .code {
+      font-size: 0.84375rem;
+      line-height: 1.3125rem;
+    }
+
+    .l::before {
+      top: 0.5rem;
+    }
+
+    .proof::before {
+      top: 0.3125rem;
+    }
+  }
+
+  @media (min-width: 110em) and (max-width: 199.99em), (min-width: 280em) {
+    .panels {
+      margin-top: 1.5rem;
+    }
+
+    .panel {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 9fr);
+      grid-template-rows: auto 1fr;
+      gap: 0 3rem;
+    }
+
+    .code {
+      grid-area: 1 / 2 / 3 / 3;
+      margin: 0;
+    }
+
+    .cases {
+      display: grid;
+      gap: 0;
+      margin-top: 1rem;
+      font-size: 1rem;
+    }
+
+    .cases label {
+      width: fit-content;
+    }
+
+    .result {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .foot {
+      display: grid;
+      align-content: start;
+      justify-items: start;
+      margin-top: 1rem;
+      padding: 0;
+      border: 0;
+    }
+
+    .test code {
+      display: block;
+    }
+  }
+
+  /* Very wide: all three at once, so there is nothing to switch. */
+  @media (min-width: 200em) {
+    .tabs {
+      display: none;
+    }
+
+    .panels {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4rem;
+      margin-top: 0;
+    }
+
+    .panel {
+      grid-area: auto;
+      visibility: visible;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .l,
-    .l::before {
+    .listing {
+      --then: 0s;
+    }
+
+    .listing :is(.l, .l::before, .stack p) {
       transition: none !important;
     }
   }

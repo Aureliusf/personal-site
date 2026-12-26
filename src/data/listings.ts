@@ -8,6 +8,10 @@ interface Case {
   id: string;
   name: string;
   runs: readonly number[];
+  /** The line where this case parts from the others. It is shaded, and what runs after it follows. */
+  decides: number;
+  /** Not a step of the program: the theorem that proves the outcome. It gets a tick, not a dot. */
+  proof?: number;
   say: string;
   /** The test in the same repo that covers this case. */
   test?: string;
@@ -17,6 +21,8 @@ export interface Listing {
   id: string;
   name: string;
   title: string;
+  /** What to do with it, in one line. */
+  hint: string;
   language: string;
   repo: string;
   file: string;
@@ -33,6 +39,7 @@ export const listings: readonly Listing[] = [
     id: 'agents',
     name: 'Agent tracing',
     title: 'Tracing should never take an agent down with it',
+    hint: 'Pick a case. The shaded line decides it.',
     language: 'Python',
     repo: 'my hermes-agent fork',
     file: 'agent/observability.py',
@@ -73,6 +80,7 @@ export const listings: readonly Listing[] = [
         id: 'first',
         name: 'First call',
         runs: [88, 91, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 112, 115],
+        decides: 96,
         say: 'Wraps the function once, under a lock, and keeps the wrapped version for every later call.',
         test: 'test_observe_decorates_once_and_preserves_call',
       },
@@ -80,6 +88,7 @@ export const listings: readonly Listing[] = [
         id: 'threads',
         name: 'Two threads',
         runs: [88, 91, 94, 95, 96, 112, 115],
+        decides: 96,
         say: 'The second thread waits for the lock, checks again, and finds the work already done.',
         test: 'test_observe_thread_safe_single_decoration',
       },
@@ -87,12 +96,14 @@ export const listings: readonly Listing[] = [
         id: 'fails',
         name: 'Tracing fails',
         runs: [88, 91, 94, 95, 96, 97, 98, 99, 100, 101, 104, 105, 106, 107, 108, 110],
+        decides: 104,
         say: 'Logs a warning, runs the agent’s function anyway, and doesn’t try to wrap it again.',
       },
       {
         id: 'off',
         name: 'Tracing off',
         runs: [88, 89],
+        decides: 88,
         say: 'Calls the plain function and touches nothing else.',
         test: 'test_observe_noop_when_disabled',
       },
@@ -102,6 +113,7 @@ export const listings: readonly Listing[] = [
     id: 'proofs',
     name: 'Proof checker',
     title: 'Which procedure does a change to the constitution need?',
+    hint: 'Follow the rule and its proof. The shaded line decides.',
     language: 'Lean 4',
     repo: 'leanformalization-constitution-78',
     file: 'CE78/Reforma.lean',
@@ -132,6 +144,8 @@ export const listings: readonly Listing[] = [
         id: 'a168',
         name: 'Article 168',
         runs: [71, 73, 51, 52, 114],
+        decides: 52,
+        proof: 114,
         say: 'Article 168 sets the strict procedure but doesn’t list itself, so the ordinary one is enough to change it.',
         test: 'art168_ordinario',
       },
@@ -139,6 +153,8 @@ export const listings: readonly Listing[] = [
         id: 'a1',
         name: 'Article 1',
         runs: [71, 73, 51, 52, 107],
+        decides: 52,
+        proof: 107,
         say: 'Article 1 is in a protected range, so it needs the strict procedure.',
         test: 'art1_agravado',
       },
@@ -146,6 +162,7 @@ export const listings: readonly Listing[] = [
         id: 'all',
         name: 'Everything',
         runs: [71, 72],
+        decides: 72,
         say: 'A total revision always takes the strict procedure. No article number is checked.',
       },
     ],
@@ -154,6 +171,7 @@ export const listings: readonly Listing[] = [
     id: 'editor',
     name: 'Editor plugin',
     title: 'Open a chess board only while the model is thinking',
+    hint: 'Pick an event. The shaded line decides it.',
     language: 'JavaScript',
     repo: 'prompt-chess',
     file: 'opencode-plugin-prompt-chess-overlay/src/events.js',
@@ -188,6 +206,7 @@ export const listings: readonly Listing[] = [
         id: 'running',
         name: 'Model running',
         runs: [39, 40, 42, 46, 50, 51, 52],
+        decides: 51,
         say: 'The session reports “running”, so the board comes up.',
         test: 'session.status running maps to up',
       },
@@ -195,6 +214,7 @@ export const listings: readonly Listing[] = [
         id: 'idle',
         name: 'Session idle',
         runs: [39, 40, 42, 43],
+        decides: 42,
         say: 'The model is done, so the board goes away.',
         test: 'session.idle always maps to down',
       },
@@ -202,6 +222,7 @@ export const listings: readonly Listing[] = [
         id: 'unknown',
         name: 'Unknown status',
         runs: [39, 40, 42, 46, 50, 51, 55, 59],
+        decides: 55,
         say: 'A status the plugin doesn’t know changes nothing on screen.',
         test: 'unknown status returns null',
       },

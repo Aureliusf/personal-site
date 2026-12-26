@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import Strand from '../components/Strand.astro';
 import Listing from '../components/Listing.astro';
 import OpenSource from '../components/OpenSource.astro';
 import PostList from '../components/PostList.astro';
@@ -23,61 +24,73 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
     <div class="who">
       <h1>I’m Aurelio Florez, a software engineer in Miami. <span>I build infrastructure, tools and evals for AI agents.</span></h1>
       <p>
-        I run a homelab where five agents share one gateway. I’ve built an MCP server, web apps and developer tools, and
-        I debug the open-source software I depend on. I study computer science at FIU and I’m open to AI, backend, infrastructure and
-        forward-deployed roles.
+        I run a homelab where five agents share one gateway, and I debug the open-source software I depend on.
       </p>
       <div class="contact">
         <span class="mail">
           <a class="link" href={`mailto:${profile.email}`}>{profile.email}</a>
           <button type="button" data-copy={profile.email} aria-label="Copy email address"><Icon name="copy" /><Icon name="check" /></button>
         </span>
-        <a class="link" href="/resume.pdf">Resume</a>
-        <a class="link" href={profile.links.github} {...external}>GitHub</a>
-        <a class="link" href={profile.links.linkedin} {...external}>LinkedIn</a>
+        <span class="more">
+          <a class="link" href="/resume.pdf">Resume</a>
+          <a class="link" href={profile.links.github} {...external}>GitHub</a>
+          <a class="link" href={profile.links.linkedin} {...external}>LinkedIn</a>
+        </span>
       </div>
     </div>
     <Listing />
   </section>
 
-  <section>
-    <OpenSource />
-  </section>
+  <div class="sheet">
+    {[1, 2, 3, 4].map(() => (
+      <span class="sweep" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100C0 62 5 50 26 50S70 0 100 0" /><path class="bead" d="M26 50h0.001" /></svg></span>
+    ))}
+    <section>
+      <Strand />
+      <OpenSource />
+    </section>
 
-  <section>
-    <div class="section-head"><h2>Projects</h2><a class="link" href="/projects">Projects in detail</a></div>
-    <div class="projects">
-      {projects.map((project, i) => (
-        <details data-spring open={i === 0}>
-          <summary>
-            <h3>{project.name}</h3>
-            <span class="line">{project.line}</span>
-            <svg class="sign" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 8h11"></path><path class="v" d="M8 2.5v11"></path></svg>
-          </summary>
-          <div class="fold"><div class="inner"><ProjectBody project={project} /></div></div>
-        </details>
-      ))}
-    </div>
-  </section>
+    <section>
+      <Strand />
+      <div class="section-head"><h2>Projects</h2><a class="link" href="/projects">Projects in detail</a></div>
+      <div class="projects">
+        {projects.map((project, i) => (
+          <details data-spring open={i === 0}>
+            <summary>
+              <h3>{project.name}</h3>
+              <span class="line">{project.line}</span>
+              <svg class="sign" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 8h11"></path><path class="v" d="M8 2.5v11"></path></svg>
+            </summary>
+            <div class="fold"><div class="inner"><ProjectBody project={project} /></div></div>
+          </details>
+        ))}
+      </div>
+    </section>
 
-  <section>
-    <PostList posts={posts} class="brief">
-      <div class="section-head"><h2>Writing</h2><a class="link" href="/archives">All writing</a></div>
-    </PostList>
-  </section>
+    <section>
+      <Strand />
+      <PostList posts={posts} class="brief">
+        <div class="section-head"><h2>Writing</h2><a class="link" href="/archives">All writing</a></div>
+      </PostList>
+    </section>
 
-  <section class="band">
-    <div class="section-head"><h2>Experience</h2><a class="link" href="/about">More about me</a></div>
-    <ul class="past">
-      {past.map(({ name, detail, dates, summary }) => (
-        <li>
-          <strong>{name}</strong><span class="dates">{dates}</span>
-          <span>{detail}</span>
-          {summary && <p>{summary}</p>}
-        </li>
-      ))}
-    </ul>
-  </section>
+    <section class="band">
+      <Strand />
+      <div class="section-head"><h2>Experience</h2><a class="link" href="/about">More about me</a></div>
+      <div>
+      <p class="next">I study computer science at FIU and I’m open to AI, backend, infrastructure and forward-deployed roles.</p>
+      <ul class="past">
+        {past.map(({ name, detail, dates, summary }) => (
+          <li>
+            <strong>{name}</strong><span class="dates">{dates}</span>
+            <span>{detail}</span>
+            {summary && <p>{summary}</p>}
+          </li>
+        ))}
+      </ul>
+      </div>
+    </section>
+  </div>
 </BaseLayout>
 
 <script>
@@ -100,18 +113,88 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
 </script>
 
 <style>
-  section {
-    margin-top: 6.5rem;
+  /* What comes after the code. The strands cross the space above it, then follow the margins. */
+  .sheet {
+    --cols: 1;
+    --between: 6.5rem;
+    --drop: 10rem;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--between) var(--aisle, 0rem);
+    margin-top: var(--drop);
   }
+
+  .sheet > section {
+    position: relative;
+    min-width: 0;
+    --rise: var(--between);
+  }
+
+  .sheet > section:nth-of-type(1) { --at: 1; --more: 3; --rise: 2rem; }
+  .sheet > section:nth-of-type(2) { --at: 2; --more: 2; }
+  .sheet > section:nth-of-type(3) { --at: 3; --more: 1; }
+  .sheet > section:nth-of-type(4) { --at: 4; }
+
+  /* Each strand comes in from the right edge of the window and lands on its own place in the margin.
+     --y keeps them in the order they turn, so they never cross. */
+  .sweep {
+    position: absolute;
+    top: calc(-1 * var(--drop) + 1rem + var(--y) * (var(--drop) - 3rem) / 8);
+    bottom: calc(100% + 2rem);
+    left: calc(var(--col, 0) * (100% + var(--aisle, 0rem)) / var(--cols) - var(--near) - var(--at) * var(--step));
+    right: calc((100% - 100vw) / 2);
+    pointer-events: none;
+    mask-image: linear-gradient(to left, transparent, #000 45%);
+  }
+
+  /* A little light where the strands come in. */
+  .sheet::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: calc(-1 * var(--drop) - 14rem);
+    right: calc((100% - 100vw) / 2);
+    width: min(100vw, 110rem);
+    height: 44rem;
+    background: radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--accent-soft) 75%, transparent), transparent);
+    pointer-events: none;
+  }
+
+  .sweep svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: var(--thread);
+    stroke-width: 1.25;
+  }
+
+  .sweep path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .sweep .bead {
+    stroke: var(--accent);
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+
+  .sweep:nth-of-type(1) { --at: 1; --y: 3; }
+  .sweep:nth-of-type(2) { --at: 2; --y: 2; }
+  .sweep:nth-of-type(3) { --at: 3; --y: 1; }
+  .sweep:nth-of-type(4) { --at: 4; --y: 0; }
 
   .intro {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
     margin: 0;
   }
 
   h1 {
-    font-size: clamp(1.75rem, 0.6rem + 2.55vw, 2.875rem);
+    /* The 11.5vw only counts when text is enlarged on a phone: the longest word still has to fit. */
+    font-size: clamp(min(1.75rem, 11.5vw), 0.6rem + 2.55vw, 2.875rem);
     font-weight: 570;
     line-height: 1.14;
     letter-spacing: -0.03em;
@@ -139,6 +222,12 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
     margin-top: 1.125rem;
   }
 
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 1.25rem;
+  }
+
   .mail {
     display: flex;
     align-items: center;
@@ -146,8 +235,14 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
     margin-right: -0.5rem;
   }
 
+  .mail a {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   .mail button {
     display: grid;
+    flex: none;
     width: 1.875rem;
     height: 1.875rem;
     place-items: center;
@@ -283,10 +378,16 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
     opacity: calc(var(--open, 0) * 1.35 - 0.35);
   }
 
+  .next {
+    max-width: 38rem;
+    margin-top: 0.75rem;
+    color: var(--text-secondary);
+  }
+
   .past {
     display: grid;
     gap: 1.875rem;
-    margin-top: 0.75rem;
+    margin-top: 1.875rem;
   }
 
   .past li {
@@ -322,8 +423,9 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
   }
 
   @media (max-width: 40em) {
-    section {
-      margin-top: 4.5rem;
+    .sheet {
+      --between: 4.5rem;
+      --drop: 7.5rem;
     }
 
     .past .dates {
@@ -361,8 +463,81 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
       right: 0;
     }
 
-    .past {
+    .next {
       margin-top: 0;
     }
+  }
+
+  @media (min-width: 110em) {
+    .intro {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+      gap: 5rem;
+    }
+
+    h1 {
+      font-size: 3rem;
+    }
+
+    .projects {
+      container-type: inline-size;
+    }
+  }
+
+  @container (min-width: 84rem) {
+    summary {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 6fr);
+    }
+
+    .line {
+      grid-column: 2 / -1;
+    }
+  }
+
+  /* Two columns of sections, then three. */
+  @media (min-width: 150em) {
+    .intro {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 10fr);
+      gap: 7rem;
+    }
+
+    .sheet {
+      --cols: 2;
+      --aisle: 7rem;
+    }
+
+    .sheet > section:nth-of-type(1) { --more: 1; }
+    .sheet > section:nth-of-type(2) { --at: 1; --more: 1; --rise: 2rem; }
+    .sheet > section:nth-of-type(3) { --at: 2; --more: 0; }
+    .sheet > section:nth-of-type(4) { --at: 2; }
+
+    .sweep:nth-of-type(1) { --y: 1; }
+    .sweep:nth-of-type(2) { --at: 1; --col: 1; --y: 3; }
+    .sweep:nth-of-type(3) { --at: 2; --y: 0; }
+    .sweep:nth-of-type(4) { --at: 2; --col: 1; --y: 2; }
+  }
+
+  @media (min-width: 200em) {
+    .intro {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 10fr);
+      gap: 6rem;
+    }
+
+    h1 {
+      font-size: 3.25rem;
+    }
+
+    .sheet {
+      --cols: 3;
+      --aisle: 6rem;
+      grid-template-rows: auto 1fr;
+    }
+
+    .sheet > section:nth-of-type(-n + 2) { grid-row: span 2; --more: 0; }
+    .sheet > section:nth-of-type(3) { --at: 1; --more: 1; --rise: 2rem; }
+
+    .sweep:nth-of-type(1) { --y: 0; }
+    .sweep:nth-of-type(2) { --y: 1; }
+    .sweep:nth-of-type(3) { --at: 1; --col: 2; --y: 3; }
+    .sweep:nth-of-type(4) { --at: 2; --col: 2; --y: 2; }
   }
 </style>

@@ -17,6 +17,7 @@ const format = (date: Date) =>
   date.toLocaleDateString('en-US', { month: 'short', ...(years ? { day: 'numeric' } : { year: 'numeric' }), timeZone: 'UTC' });
 ---
 
+<div class="room">
 <div class:list={['list', name]} data-posts>
   <div class="side">
     <slot />
@@ -34,12 +35,17 @@ const format = (date: Date) =>
     ))}
   </div>
 </div>
+</div>
 
 <script>
   import '../scripts/posts';
 </script>
 
 <style>
+  .room {
+    container-type: inline-size;
+  }
+
   .card {
     display: none;
   }
@@ -152,7 +158,7 @@ const format = (date: Date) =>
     }
   }
 
-  @media (min-width: 60em) {
+  @container (min-width: 50rem) {
     .list {
       display: grid;
       grid-template-columns: minmax(0, 3.5fr) minmax(0, 8.5fr);
@@ -185,6 +191,36 @@ const format = (date: Date) =>
       height: 100%;
       object-fit: cover;
       object-position: top;
+    }
+  }
+
+  /* Wide enough for one line per post: title, what it is about, date. */
+  @container (min-width: 84rem) {
+    .post-row {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) 5.5rem;
+      gap: 0 3rem;
+      align-items: baseline;
+    }
+
+    .years .post-row {
+      grid-template-columns: 3.25rem minmax(0, 5fr) minmax(0, 7fr) 4rem;
+    }
+
+    .about {
+      grid-column: 2;
+    }
+
+    time {
+      grid-area: 1 / 3;
+      text-align: right;
+    }
+
+    .years .about {
+      grid-column: 3;
+    }
+
+    .years time {
+      grid-area: 1 / 4;
     }
   }
 </style>

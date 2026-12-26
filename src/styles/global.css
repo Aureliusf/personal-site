@@ -109,8 +109,8 @@ html {
   scrollbar-gutter: stable;
   scrollbar-color: var(--border-strong) transparent;
   -webkit-text-size-adjust: 100%;
-  /* Past 1440px the whole page grows a little instead of leaving wider margins. */
-  font-size: calc(100% + clamp(0px, (100vw - 1440px) * 0.005, 2px));
+  /* Past 1440px the whole page grows a little, and a little more on the widest screens. */
+  font-size: calc(100% + clamp(0px, (100vw - 1440px) * 0.005, 2px) + clamp(0px, (100vw - 2560px) * 0.0008, 2px));
   background: var(--bg-primary);
 }
 
@@ -118,7 +118,6 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--sans);
   font-size: 1.0625rem;
@@ -129,6 +128,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-wrap: pretty;
+  overflow-wrap: break-word;
   caret-color: var(--accent);
 }
 
@@ -176,6 +176,8 @@ time,
 
 main {
   flex: 1;
+  /* The strands reach the edge of the window and must not widen it. */
+  overflow-x: clip;
   padding-block: 4.75rem 7.5rem;
 }
 
@@ -276,10 +278,115 @@ main {
   }
 }
 
-/* Large screens: more page, not larger margins. */
+/* Large screens: more page, not larger margins. Each page decides what stands side by side;
+   text keeps its own measure. */
 @media (min-width: 110em) {
   :root {
-    --page: 80rem;
+    --page: 92vw;
+  }
+}
+
+/* The strands in the margin. A section sets --at (which strand is its own, 1 is nearest the text),
+   --more (how many run on past it) and --rise (how far above it they start). */
+.strand,
+.sweep {
+  --near: 0.6875rem;
+  --step: clamp(3px, 0.45vw, 8px);
+  --thread: color-mix(in srgb, var(--accent) 55%, var(--bg-primary));
+  --turn: 2.75rem;
+}
+
+.strand {
+  position: absolute;
+  top: calc(-1 * var(--rise));
+  bottom: 0;
+  right: 100%;
+  width: 0;
+  pointer-events: none;
+}
+
+.strand svg {
+  position: absolute;
+  top: calc(var(--rise) + var(--head, 0.85rem) - var(--turn));
+  right: var(--near);
+  width: calc(var(--at, 1) * var(--step) - 0.625px);
+  height: var(--turn);
+  overflow: visible;
+  fill: none;
+  stroke: var(--thread);
+  stroke-width: 1.25;
+}
+
+.strand path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Straight down to the turn. */
+.strand::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: calc(var(--near) + var(--at, 1) * var(--step) - 1.25px);
+  width: 1.25px;
+  height: calc(var(--rise) + var(--head, 0.85rem) - var(--turn));
+  background: var(--thread);
+}
+
+/* The strands of the sections still to come. */
+.strand::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  right: calc(var(--near) + var(--at, 1) * var(--step));
+  width: calc(var(--more, 0) * var(--step));
+  background: repeating-linear-gradient(to left, transparent 0 calc(var(--step) - 1.25px), var(--thread) calc(var(--step) - 1.25px) var(--step));
+}
+
+/* The dot at the heading. */
+.strand i {
+  position: absolute;
+  top: calc(var(--rise) + var(--head, 0.85rem) - 3.5px);
+  right: calc(var(--near) - 6px);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@media (max-width: 40em) {
+  .strand,
+  .sweep {
+    --near: 0.5rem;
+    --step: 3px;
+  }
+
+  .strand i {
+    top: calc(var(--rise) + var(--head, 0.85rem) - 2.5px);
+    right: calc(var(--near) - 4px);
+    width: 5px;
+    height: 5px;
+  }
+
+  .strand.line {
+    --dot-half: 2.125px;
+  }
+}
+
+/* One strand straight down with a dot at every heading, for a page that is a single list. */
+.strand.line::before {
+  height: auto;
+  bottom: var(--until, 0);
+  right: calc(var(--near) - var(--dot-half, 3.125px));
+}
+
+.strand.line svg {
+  display: none;
+}
+
+@media print {
+  .strand,
+  .sweep {
+    display: none;
   }
 }
 

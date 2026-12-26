@@ -181,6 +181,12 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
 </script>
 
 <style is:global>
+  /* An article is for reading, so it keeps to the middle of a wide screen. */
+  main:has(.post-title) > .col > :is(article, .nearby) {
+    max-width: 84rem;
+    margin-inline: auto;
+  }
+
   .post-title {
     width: fit-content;
     font-size: clamp(1.875rem, 1.3rem + 2.1vw, 2.875rem);

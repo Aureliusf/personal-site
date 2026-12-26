@@ -64,7 +64,7 @@ function labels(figure: HTMLElement) {
 function boundary(figure: HTMLElement) {
   const call = figure.querySelector<SVGCircleElement>('.call')!;
   const say = figure.querySelector('.say')!;
-  const [AGENT, GATE, OPERATION, ERP] = [44, 176, 280, 436];
+  const [AGENT, GATE, OPERATION, ERP] = [44, 146, 280, 436];
   let run = 0;
   const place = (x: number) => call.setAttribute('cx', x.toFixed(1));
 
@@ -153,13 +153,18 @@ function gateway(figure: HTMLElement) {
     }[stage];
   };
 
+  // Without motion the drill is three stills, and each press shows the next one.
+  const next = () => (clock = clock === LITELLM ? 0 : clock === 0 ? SSH : LITELLM);
   button.addEventListener('click', () => {
-    if (reducedMotion()) return show(LITELLM);
+    if (reducedMotion()) return show(next());
     phase = 'rewind';
     button.textContent = `Playing at ${SPEED}x`;
   });
   timer.textContent = String(LITELLM);
-  if (reducedMotion()) return;
+  if (reducedMotion()) {
+    button.textContent = 'Step through the recovery drill';
+    return;
+  }
 
   layer.replaceChildren();
   GATEWAY.inputs.forEach((curve) => [0.2, 0.7].forEach((t) => add(curve, true, t + Math.random() * 0.2)));
@@ -221,7 +226,22 @@ function callback(figure: HTMLElement) {
   };
   const stop = new Spring(1, (scale) => (fastFill.style.transform = `scaleX(${Math.max(0, scale)})`), { ...SNAP, rest: 0.01 });
 
-  figure.querySelector('button')!.addEventListener('click', async () => {
+  // Without motion the race is three stills, and each press shows the next one.
+  const button = figure.querySelector('button')!;
+  if (reducedMotion()) button.textContent = 'Step through a stale token';
+  const step = () => {
+    show(shown === WAIT ? 0 : shown === 0 ? WAIT / 2 : WAIT);
+    stop.jump(shown ? 1 : 0);
+    say.textContent =
+      shown === 0
+        ? 'The token is stale and both start at once.'
+        : shown < WAIT
+          ? 'One failed at once. The other is still waiting.'
+          : 'One stale token held startup for five minutes.';
+  };
+
+  button.addEventListener('click', async () => {
+    if (reducedMotion()) return step();
     const id = ++run;
     // Back to the start from wherever the bar is, then both lanes begin together.
     const from = shown;
