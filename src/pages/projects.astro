@@ -50,7 +50,7 @@ const projects = profile.projects.map((project) => ({
         )}
       </div>
 
-      <div class="proof">
+      <div class:list={['proof', { figured: ['SageBridge', 'AP invoice pipeline'].includes(project.name) || project.image }]}>
         {project.image && (
           <a href={project.primaryUrl} {...externalAttrs(project.primaryUrl)}>
             <img
@@ -64,12 +64,14 @@ const projects = profile.projects.map((project) => ({
           </a>
         )}
         <ProjectFigure project={project.name} />
+        <div class="facts">
         <ul class="evidence">
           {project.evidence.map((item) => <li>{item}</li>)}
         </ul>
         {project.technologies && (
           <p class="aside"><span class="sr-only">Built with </span>{project.technologies.join(', ')}</p>
         )}
+        </div>
       </div>
     </article>
   ))}
@@ -93,7 +95,7 @@ const projects = profile.projects.map((project) => ({
   }
 
   h2 {
-    font-size: clamp(2.125rem, 4.2vw, 3.375rem);
+    font-size: clamp(min(2.125rem, 12vw), 4.2vw, 3.375rem);
     line-height: 1;
     letter-spacing: -0.025em;
   }
@@ -163,6 +165,30 @@ const projects = profile.projects.map((project) => ({
       position: sticky;
       top: 3rem;
       align-self: start;
+    }
+  }
+
+  /* A wide screen has room for the evidence beside its figure. Lines of text stay as short as before. */
+  @media (min-width: 105em) {
+    :global(:root) {
+      --page: 104rem;
+    }
+
+    article {
+      grid-template-columns: 4fr 9fr;
+      column-gap: 5rem;
+    }
+
+    .figured {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+      gap: 4rem;
+      align-items: start;
+    }
+
+    .figured > :global(figure),
+    .figured > a {
+      margin-bottom: 0;
     }
   }
 </style>

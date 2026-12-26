@@ -20,7 +20,10 @@ uniform vec2 lamp;          // sun or moon, screen position (x 0 to 1, y above t
 uniform float sunUp;        // 1 sun, 0 moon
 uniform float high;         // 0 light from the side, 1 from overhead
 uniform vec4 moon;          // x, y above horizon, phase, visibility
-uniform vec2 coast;         // the middle of the Picos: x in viewport heights, and the scale of the land
+uniform vec3 coast;         // the middle of the Picos: x in viewport heights, and the scale of the land
+uniform float cloudFrom;   // atlas position the big clouds are drawn from
+uniform vec4 shadeA, shadeB; // centre and reach of the shade behind the words
+uniform vec2 shadeBy;
 uniform float power, bloom, stars, cirrusAmount;
 uniform vec3 zenith, mid, horizon, glow, light, ambient, shade, haze, water, ice, page;
 out vec4 color;
@@ -118,12 +121,12 @@ vec3 skyAt(vec2 p, float hy, bool detail) {
   float ts = cloudScale;
   vec2 tuv = vec2((p.x - aspect * cloudX) / (ts * 3.2) + .655 - drift, (h - .024 * ts / .6) / ts);
   // Slow boil along the edges.
-  if (detail && tuv.y > 0. && tuv.y < 1.) {
+  if (detail && tuv.x > cloudFrom && tuv.y > 0. && tuv.y < 1.) {
     vec2 b = tuv * vec2(96., 30.);
     tuv += (vec2(noise(b + time * .045), noise(b + 40. - time * .04)) - .5) * vec2(.0022, .007) * smoothstep(.05, .25, tuv.y);
   }
   // Only the one tower: the open sky to its left belongs to the headline.
-  k = tuv.x > .2 || aspect > 3.4 ? cloud(0., 640., tuv, p, .05, 1.) : vec4(0);
+  k = tuv.x > cloudFrom ? cloud(0., 640., tuv, p, .05, 1.) : vec4(0);
   c = mix(c, k.rgb / max(k.a, .001), k.a);
   if (detail) {
     float ns = cloudScale * .3;
@@ -139,7 +142,7 @@ float ground(vec2 at, int pass) {
   return pass == 0 ? v : v * v;
 }
 vec2 landAt(vec2 p, float hy) {
-  vec2 q = vec2((p.x - coast.x) / coast.y, (p.y - hy) / coast.y);
+  vec2 q = vec2((p.x - coast.x) / coast.y, (p.y - hy) / coast.z);
   return vec2((q.x + 1.75) * LAND_W, 512. - q.y * LAND_W);
 }
 float landMask(vec2 p, float hy) {
@@ -154,7 +157,7 @@ vec4 shore(vec2 p, float hy) {
   vec2 at = landAt(p, hy);
   float left = ground(at, 1), right = ground(at, 2), over = ground(at, 3), open = ground(at, 4);
   float far = ground(at, 5), green = ground(at, 6), tone = ground(at, 7);
-  float h = (p.y - hy) / coast.y;
+  float h = (p.y - hy) / coast.z;
   vec3 rock = mix(vec3(.15, .125, .105), vec3(.86, .84, .8), smoothstep(.05, 1., tone));
   rock = mix(vec3(.42, .13, .06), rock, smoothstep(.03, .09, tone + green));
   vec3 grass = mix(vec3(.014, .038, .016), vec3(.17, .29, .055), tone);
@@ -271,14 +274,11 @@ void main() {
       c *= mix(min(1., .13 / max(dot(c, vec3(.21, .72, .07)), .001)), 1., smoothstep(.055, .15, up));
     }
     // A long lens: corners fall off a little, more where the headline sits.
-    vec2 v = vec2(p.x / aspect - .2, p.y - scroll - .64) * vec2(2.1, 2.7);
-    c *= 1. - .44 * exp(-dot(v, v));
+    vec2 v = (vec2(p.x, p.y - scroll) - shadeA.xy) / shadeA.zw;
+    c *= 1. - shadeBy.x * exp(-dot(v, v));
     // And again behind the paragraph, where the sky pales toward the mountains.
-    if (aspect < 3.4) {
-      float w = smoothstep(.6, 1.35, aspect);
-      vec2 u = vec2((p.x / aspect - mix(.4, .22, w)) * mix(1.3, 3., w), (p.y - scroll - mix(.585, .5, w)) * mix(6.2, 6.5, w));
-      c *= 1. - vec3(1.08, 1.02, .8) * mix(.5, .44, w) * exp(-pow(dot(u, u), 1.3)) * smoothstep(.0, .06, p.y - hy);
-    }
+    vec2 u = (vec2(p.x, p.y - scroll) - shadeB.xy) / shadeB.zw;
+    if (dot(u, u) < 5.) c *= 1. - vec3(1.08, 1.02, .8) * shadeBy.y * exp(-pow(dot(u, u), 1.3)) * smoothstep(.0, .06, p.y - hy);
     // Dark lip where the surface bends down to the lens.
     c *= mix(1., .72, swell * smoothstep(.022, .0, p.y - line));
     // A soft edge on the surface line itself.

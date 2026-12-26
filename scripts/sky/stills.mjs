@@ -25,16 +25,23 @@ const MOMENTS = {
   night: [-30, false, 1.08],
   ...(sheet ? { predawn: [-5, true, -0.04], afternoon: [15, false, 0.8], sunset: [-1, false, 1.0] } : {}),
 };
-// Seconds into the race. The defaults match where src/scripts/sky/home.ts starts.
+// Seconds into the race. Left out, each picture opens where the live scene opens for its shape.
 // A sheet takes several, --time=0,10,20, to follow the boats round.
 const times = args.find((a) => a.startsWith('--time='))?.slice(7).split(',').map(Number) ?? [null];
 const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const SHAPES = sheet
   ? { wide: [816, 510], tall: [270, 584], strip: [1100, 200] }
-  : { wide: [1920, 1200], tall: [900, 1600], strip: [1980, 360] };
+  : { wide: [1920, 1080], tall: [900, 1600], pano: [2880, 800], strip: [1980, 360], banner: [3600, 360] };
+// Where the words stand in each picture, in heights of it, as the page lays them out: the links, the
+// name, the role. A picture is cropped at the sides to fit narrower windows, so these err to the low side.
+const WORDS = {
+  tall: [[0.024, 0.03, 0.42, 0.07], [0.024, 0.09, 0.34, 0.31], [0.024, 0.32, 0.45, 0.45]],
+  wide: [[0.18, 0.03, 0.62, 0.07], [0.18, 0.09, 0.85, 0.4], [0.18, 0.41, 0.8, 0.53]],
+  pano: [[0.5, 0.03, 1.9, 0.07], [0.5, 0.09, 1.9, 0.4], [0.5, 0.41, 1.9, 0.53]],
+};
 
 const { outputFiles } = await esbuild.build({
-  stdin: { contents: `export { createSky } from './src/scripts/sky/renderer.ts'`, resolveDir: process.cwd() },
+  stdin: { contents: `export { createSky, openingTime } from './src/scripts/sky/renderer.ts'`, resolveDir: process.cwd() },
   bundle: true, write: false, format: 'iife', globalName: 'sky',
 });
 const page = `<!doctype html><script>${outputFiles[0].text}</script>`;
@@ -59,7 +66,7 @@ const jobs = Object.entries(SHAPES).filter(([shape]) => !shapeOnly || shape === 
   for (let job; (job = jobs.shift()); ) {
     const [shape, [w, h], moment, at] = job;
     const name = times.length > 1 ? `${moment}${at}` : moment;
-    const url = await tab.evaluate(async (w, h, [alt, rising, day], strip, time) => {
+    const url = await tab.evaluate(async (w, h, [alt, rising, day], strip, time, words) => {
       // One context per tab: compiling the shader costs more than drawing with it.
       if (!window.live) {
         const images = await Promise.all(['/clouds.webp', '/coast.webp'].map(async (src) => {
@@ -72,9 +79,9 @@ const jobs = Object.entries(SHAPES).filter(([shape]) => !shapeOnly || shape === 
       }
       const { canvas, sky: s } = window.live;
       Object.assign(canvas, { width: w, height: h });
-      s.draw({ alt, rising, day, time: time ?? (w / h < 0.9 ? 0.5 : 4.2), scroll: 0, heroHeight: 1, page: [0, 0, 0], moonPhase: 0.36, strip });
+      s.draw({ alt, rising, day, time: time ?? sky.openingTime(w / h, strip), words, scroll: 0, heroHeight: 1, page: [0, 0, 0], moonPhase: 0.36, strip });
       return canvas.toDataURL('image/png');
-    }, w, h, MOMENTS[moment], shape === 'strip', at);
+    }, w, h, MOMENTS[moment], shape === 'strip' || shape === 'banner', at, (WORDS[shape] ?? []).map(([left, top, right, bottom]) => ({ left, top, right, bottom })));
     const png = Buffer.from(url.split(',')[1], 'base64');
     const file = path.join(out, `${name}-${shape}.${sheet ? 'png' : 'webp'}`);
     const image = sharp(png);

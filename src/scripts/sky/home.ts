@@ -1,8 +1,10 @@
 // Runs the home page: works out the hour, wires the time control and drives the live scene.
 // The renderer, the clouds and the coast load after the page has settled. If anything is missing, or the
-// visitor prefers less motion, the pre-rendered still for the hour stays in place instead.
+// browser cannot draw them, the pre-rendered still for the hour stays in place instead. A visitor who
+// prefers less motion gets the same scene, drawn once for their window and hour.
 import { miamiClock, momentOf, moonPhase, sunAt } from './sun.mjs';
 import { linear } from './palette';
+import type { Box } from './compose';
 import type { Sky } from './renderer';
 
 const root = document.documentElement;
@@ -69,6 +71,7 @@ function choose(minutes: number | null) {
   } catch {}
   label();
   if (!sky) place((shown = chosen ?? now()));
+  else if (still.matches) once();
 }
 
 input.addEventListener('input', () => choose(input.valueAsNumber));
@@ -85,11 +88,29 @@ let quality = 1; // share of full resolution, lowered on slow machines
 let page: number[] | null = null;
 let last = 0;
 // The still and the live scene start at the same moment of the race, so one fades into the other.
-let time = innerWidth / innerHeight < 0.9 ? 0.5 : 4.2;
+let time = 0;
 let slow = 0;
 let frame = 0;
 
+/** Where the links, the name and the role stand, in heights of the picture. The scene keeps clear of them. */
+let words: Box[] = [];
+function measure() {
+  const h = canvas.clientHeight, range = document.createRange();
+  words = [...hero.querySelectorAll('nav a, h1, .lead p')].map((el) => {
+    range.selectNodeContents(el);
+    const b = range.getBoundingClientRect();
+    return { left: b.left / h, top: (b.top + scrollY) / h, right: b.right / h, bottom: (b.bottom + scrollY) / h };
+  });
+}
+
+/** Draws one frame at the given hour. */
+function draw(minutes: number) {
+  const sun = place(minutes), height = canvas.clientHeight;
+  sky!.draw({ ...sun, time, scroll: scrollY / height, heroHeight: hero.offsetHeight / height, page: page!, moonPhase: phase, words });
+}
+
 function resize() {
+  measure();
   const ratio = Math.min(devicePixelRatio, 1.75) * quality;
   const limit = Math.min(1, Math.sqrt(2.2e6 / (canvas.clientWidth * canvas.clientHeight * ratio * ratio)));
   const w = Math.round(canvas.clientWidth * ratio * limit);
@@ -118,28 +139,40 @@ function tick(stamp: number) {
   const target = chosen ?? now();
   shown += (target - shown) * (1 - Math.exp(-dt * 7));
   if (Math.abs(target - shown) < 0.02) shown = target;
-  const sun = place(shown);
 
   const goal = linear(getComputedStyle(root).getPropertyValue('--bg-primary').trim());
   page = page ? page.map((v, i) => v + (goal[i] - v) * (1 - Math.exp(-dt * 6))) : goal;
-  const height = canvas.clientHeight;
-  sky!.draw({ ...sun, time, scroll: scrollY / height, heroHeight: hero.offsetHeight / height, page, moonPhase: phase });
+  draw(shown);
 }
 const phase = moonPhase(new Date());
 
 function run() {
   cancelAnimationFrame(frame);
   last = 0;
-  if (sky && !document.hidden && !still.matches) frame = requestAnimationFrame(tick);
+  if (!sky || document.hidden) return;
+  if (still.matches) once();
+  else frame = requestAnimationFrame(tick);
+}
+
+/** For less motion: one picture, redrawn only when the hour, the window or the scroll position changes. */
+function once() {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+    if (!sky) return;
+    place((shown = chosen ?? now()));
+    page = linear(getComputedStyle(root).getPropertyValue('--bg-primary').trim());
+    draw(shown);
+  });
 }
 
 async function start() {
-  if (sky || still.matches || !('WebGL2RenderingContext' in window)) return;
+  if (sky || !('WebGL2RenderingContext' in window)) return;
   try {
-    const [{ createSky }, ...pictures] = await Promise.all([
+    const [{ createSky, openingTime }, ...pictures] = await Promise.all([
       import('./renderer'),
       ...['clouds', 'coast'].map((name) => fetch(`/sky/${name}.webp`).then((r) => r.blob()).then((b) => createImageBitmap(b))),
     ]);
+    time = openingTime(innerWidth / innerHeight);
     resize();
     const made = createSky(canvas, pictures[0], pictures[1]);
     pictures.forEach((p) => p.close());
@@ -147,10 +180,9 @@ async function start() {
     sky = made;
     // Compile and draw once behind the still, then fade across.
     const before = performance.now();
-    const sun = place(shown);
+    place(shown);
     page = linear(getComputedStyle(root).getPropertyValue('--bg-primary').trim());
-    const height = canvas.clientHeight;
-    made.draw({ ...sun, time, scroll: scrollY / height, heroHeight: hero.offsetHeight / height, page, moonPhase: phase });
+    draw(shown);
     made.finish();
     // No graphics hardware: start small rather than stutter down to it.
     if (made.software() || performance.now() - before > 1500) {
@@ -169,21 +201,23 @@ canvas.addEventListener('webglcontextlost', () => {
   root.classList.remove('sky-live');
   sky = null;
 });
-addEventListener('resize', () => sky && resize());
+// Also when a late font or a larger text size moves the words without moving the window.
+new ResizeObserver(() => {
+  if (!sky) return;
+  resize();
+  if (still.matches) once();
+}).observe(document.getElementById('lead')!);
+addEventListener('resize', () => {
+  if (!sky) return;
+  resize();
+  if (still.matches) once();
+});
+addEventListener('scroll', () => sky && still.matches && once(), { passive: true });
 document.addEventListener('visibilitychange', run);
 still.addEventListener('change', () => {
-  root.classList.toggle('sky-live', !still.matches && !!sky);
-  if (still.matches) cancelAnimationFrame(frame);
-  else if (sky) run();
+  if (sky) run();
   else start();
 });
-
-// Once you go under, the control has done its job.
-const fade = () => {
-  form.inert = scrollY > hero.offsetHeight * 0.3;
-};
-addEventListener('scroll', fade, { passive: true });
-fade();
 
 form.hidden = false;
 if (chosen !== null) input.value = String(chosen);
@@ -191,7 +225,9 @@ label();
 place(shown);
 setInterval(() => {
   label();
-  if (!sky && chosen === null) place((shown = now()));
+  if (chosen !== null) return;
+  if (!sky) place((shown = now()));
+  else if (still.matches) once();
 }, 5000);
 if (document.readyState === 'complete') start();
 else addEventListener('load', start, { once: true });

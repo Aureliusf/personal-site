@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostPreview from '../components/PostPreview.astro';
+import Header from '../components/Header.astro';
 import ProjectFigure from '../components/ProjectFigure.astro';
 import { getCollection } from 'astro:content';
 import { profile } from '../data/agent-profile';
@@ -11,21 +12,24 @@ const find = (name: string) => {
   if (!project) throw new Error(`No project called ${name} in agent-profile.ts`);
   return project;
 };
-const measured = ['SageBridge', 'AP invoice pipeline', 'Santa and LiteLLM gateway'].map(find);
+// The platform he built and runs comes first, straight under the waterline.
+const measured = ['Santa and LiteLLM gateway', 'SageBridge', 'AP invoice pipeline'].map(find);
 const sites = ['saradm.com', 'ResumeQuiver'].map(find);
 const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link) => link.url.startsWith('/'))!.url;
 ---
 
 <BaseLayout title="Aurelio Florez | AI and Operations Engineer" home>
-  <canvas id="sky" aria-hidden="true"></canvas>
+  <canvas id="sky" slot="top" aria-hidden="true"></canvas>
 
-  <section class="hero" id="hero">
+  <header class="hero" id="hero" slot="top">
     <div class="still" aria-hidden="true"></div>
-    <div class="wrap lead">
-      <h1>Aurelio<br />Florez</h1>
+    <Header overSky />
+    <div class="lead" id="lead">
+      <h1>Aurelio <br />Florez</h1>
       <p>AI and operations engineer in Miami. I turn loosely defined business problems into production systems.</p>
     </div>
 
+    <div class="place">
     <form class="day" id="day" aria-label="Time of day" hidden>
       <div class="arc">
         <svg viewBox="0 0 288 56" aria-hidden="true">
@@ -37,23 +41,11 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
       </div>
       <p><output></output><button type="button" hidden>Back to now</button></p>
     </form>
-  </section>
+    <p class="where">The Asturias coast, on Miami time</p>
+    </div>
+  </header>
 
   <div class="below">
-    <section class="wrap intro">
-      <h2>I like turning loosely defined problems into systems people can actually use.</h2>
-      <div>
-        <p>
-          I'm most interested in AI agents that do bounded, reversible work, the evals and infrastructure around them,
-          and workflow automation that removes repetitive manual steps.
-        </p>
-        <p>
-          I want to work close to users and own the path from an unclear problem through architecture, deployment, and
-          handoff. I'm open to AI, backend, infrastructure, and forward-deployed engineering roles.
-        </p>
-      </div>
-    </section>
-
     <section class="wrap work" aria-labelledby="work">
       <h2 id="work" class="sr-only">Projects</h2>
       {measured.map((project) => (
@@ -61,7 +53,7 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
           <div>
             <h3>{project.name}</h3>
             <p>{project.description}</p>
-            <p class="aside">{project.evidence[project.name === 'AP invoice pipeline' ? 2 : 0]}.</p>
+            <p class="aside">{project.evidence[project.name === 'SageBridge' ? 0 : 2]}.</p>
             {project.context && <p class="aside">{project.context}.</p>}
           </div>
           <ProjectFigure project={project.name} />
@@ -133,13 +125,23 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
     opacity: 1;
   }
 
+  /* One composition: links, name and role at the top in normal flow, the time control on the water, and
+     always some coast between them. Nothing here is placed by eye against the picture. The page measures
+     this text and the scene keeps its mountains, moon and clouds clear of it (scripts/sky/compose.ts). */
   .hero {
+    --edge: clamp(1.25rem, 5vw, 4.5rem);
+    /* Lined up with the page below, moving out to the left as the screen gets wider than 16:9. */
+    --side: max(var(--edge), 5vw, (100vw - 80rem) / 2 + var(--edge) - max(0px, 100vw - 178svh) * 0.8);
     position: relative;
-    height: 100svh;
-    min-height: 34rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(13rem, 1fr);
+    min-height: 100svh;
+    padding: clamp(0.75rem, 3svh, 2rem) var(--edge) clamp(0.75rem, 2.5svh, 1.5rem) var(--side);
     color: #fff;
   }
 
+  /* Three pictures, each used only up to its own proportions, so the sky is never cropped away. */
   .still {
     position: absolute;
     inset: 0;
@@ -147,9 +149,15 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
     background: var(--deep) var(--moment-wide) 50% 100% / cover no-repeat;
   }
 
-  @media (max-aspect-ratio: 9/10) {
+  @media (max-aspect-ratio: 4/7) {
     .still {
       background-image: var(--moment-tall);
+    }
+  }
+
+  @media (min-aspect-ratio: 9/5) {
+    .still {
+      background-image: var(--moment-pano);
     }
   }
 
@@ -159,7 +167,34 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
   }
 
   .lead {
-    padding-top: clamp(4.5rem, 10svh, 6.5rem);
+    padding-top: clamp(0.75rem, 3.2svh, 2.75rem);
+  }
+
+  /* The picture that stands in for the scene cannot measure the text, so the text brings its own shade:
+     an ellipse that hugs it and fades out before its box ends. It stays behind the links. */
+  :global(:root:not(.sky-live)) .hero {
+    overflow: clip;
+  }
+
+  :global(:root:not(.sky-live)) .lead {
+    position: relative;
+    z-index: -1;
+    width: fit-content;
+  }
+
+  :global(:root:not(.sky-live)) .lead::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -45%;
+    background: radial-gradient(closest-side, rgb(6 20 48 / 0.34), rgb(6 20 48 / 0.24) 50%, rgb(6 20 48 / 0.07) 82%, transparent);
+  }
+
+  /* On a small phone the text may reach the cloud in the picture. */
+  @media (max-width: 30em) {
+    :global(:root:not(.sky-live)) .lead::before {
+      background: radial-gradient(closest-side, rgb(6 20 48 / 0.6) 40%, rgb(6 20 48 / 0.46) 72%, rgb(6 20 48 / 0.16) 90%, transparent);
+    }
   }
 
   h1 {
@@ -171,24 +206,59 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
   }
 
   .lead p {
-    max-width: 25rem;
-    margin-top: clamp(1rem, 2.6svh, 1.75rem);
-    font-size: clamp(1.1875rem, 1.75vw, 1.5rem);
+    max-width: 17em;
+    margin-top: clamp(0.75rem, 2.6svh, 1.75rem);
+    font-size: clamp(1.0625rem, max(min(5.2vw, 1.1875rem), min(1.75vw, 2.7svh)), 2rem);
     font-weight: 540;
     line-height: 1.32;
   }
 
-  .day {
-    position: absolute;
-    right: clamp(1.25rem, 5vw, 4.5rem);
-    bottom: clamp(0.75rem, 2.5svh, 1.5rem);
-    width: min(18rem, calc(100% - 2.5rem));
-    text-shadow: 0 1px 8px rgb(0 18 36 / 0.55);
-    transition: opacity 0.35s ease;
+  /* A phone on its side: the name on one line leaves room for the coast. */
+  @media (max-height: 30em) and (min-aspect-ratio: 5/4) {
+    .hero {
+      grid-template-rows: auto auto minmax(11.5rem, 1fr);
+    }
+
+    h1 {
+      font-size: min(9vw, 17svh);
+    }
+
+    h1 br {
+      display: none;
+    }
+
+    .lead {
+      padding-top: 0.25rem;
+    }
+
+    .lead p {
+      max-width: 27em;
+      margin-top: 0.5rem;
+    }
+
+    .hero .place {
+      --shade: 0.62;
+      width: 14rem;
+    }
   }
 
-  .day[inert] {
-    opacity: 0;
+  .place {
+    position: relative;
+    isolation: isolate;
+    align-self: end;
+    justify-self: end;
+    width: min(18rem, 100%);
+    text-shadow: 0 1px 8px rgb(0 18 36 / 0.55);
+  }
+
+  /* Boats and cliffs can stand behind the control on a low window, so it carries its own shade. */
+  .place::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(var(--edge) * -1) -0.75rem;
+    background: radial-gradient(closest-side, rgb(0 18 36 / var(--shade, 0.3)) 55%, transparent);
+    pointer-events: none;
   }
 
   .arc {
@@ -233,12 +303,19 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
 
   .day p {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0 1rem;
     min-height: 1.6rem;
     font-size: 1rem;
     font-weight: 560;
     font-variant-numeric: tabular-nums;
+  }
+
+  .where {
+    font-size: 0.9375rem;
+    font-weight: 540;
+    line-height: 1.3;
   }
 
   .day button {
@@ -250,32 +327,13 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
     outline-color: #fff;
   }
 
-  /* Leave a stretch of open water under the surface before anything is said. */
+  /* A short stretch of open water under the surface, then the work. */
   .below {
-    padding-top: clamp(7rem, 26vh, 16rem);
+    padding-top: clamp(4rem, 12vh, 8rem);
   }
 
   .below > section + section {
     margin-top: clamp(7rem, 15vw, 13rem);
-  }
-
-  .intro {
-    display: grid;
-    gap: 2rem 3rem;
-  }
-
-  .intro h2 {
-    max-width: 16em;
-    font-size: clamp(2.25rem, 5.4vw, 4.5rem);
-    line-height: 1.02;
-    letter-spacing: -0.025em;
-  }
-
-  .intro div {
-    display: grid;
-    gap: 1.25rem;
-    max-width: 34rem;
-    font-size: clamp(1.1875rem, 1.6vw, 1.3125rem);
   }
 
   .work {
@@ -289,7 +347,7 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
   }
 
   .work h3 {
-    font-size: clamp(2.25rem, 5vw, 4rem);
+    font-size: clamp(min(2.25rem, 12vw), 5vw, 4rem);
     line-height: 1;
     letter-spacing: -0.025em;
   }
@@ -358,18 +416,9 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
     h1 {
       font-size: min(22vw, 13svh);
     }
-
-    .lead p {
-      max-width: 21rem;
-    }
   }
 
   @media (min-width: 48em) {
-    .intro div {
-      margin-left: 41.667%;
-      max-width: 36rem;
-    }
-
     .work article {
       grid-template-columns: repeat(12, minmax(0, 1fr));
       align-items: end;
@@ -386,19 +435,19 @@ const caseStudy = (project: (typeof sites)[number]) => project.links!.find((link
       grid-row: 1;
     }
 
-    .work article:nth-of-type(2) > div {
+    .work article:nth-of-type(3) > div {
       grid-column: 7 / -1;
     }
 
-    .work article:nth-of-type(2) > :global(figure) {
+    .work article:nth-of-type(3) > :global(figure) {
       grid-column: 1 / span 5;
     }
 
-    .work article:nth-of-type(3) > div {
+    .work article:nth-of-type(1) > div {
       grid-column: 1 / span 8;
     }
 
-    .work article:nth-of-type(3) > :global(figure) {
+    .work article:nth-of-type(1) > :global(figure) {
       grid-column: 1 / -1;
       grid-row: 2;
       margin-top: 1rem;

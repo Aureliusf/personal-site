@@ -7,6 +7,8 @@ interface Props {
 }
 
 const { overSky = false } = Astro.props;
+// Over the live sky the page's own <header> holds the name and the time control too.
+const Tag = overSky ? 'div' : 'header';
 const currentPath = Astro.url.pathname.replace(/\/$/, '');
 const navLinks = [
   { href: '/projects', label: 'Projects' },
@@ -17,7 +19,7 @@ const navLinks = [
   { href: `mailto:${profile.email}`, label: 'Email' },
 ];
 ---
-<header class:list={{ over: overSky }}>
+<Tag class:list={['head', { over: overSky }]}>
   <a class="skip" href="#content">Skip to content</a>
   {!overSky && <a href="/" class="strip" aria-hidden="true" tabindex="-1"></a>}
   <div class="wrap bar">
@@ -28,7 +30,7 @@ const navLinks = [
       ))}
     </nav>
   </div>
-</header>
+</Tag>
 
 <style>
   .skip {
@@ -45,16 +47,25 @@ const navLinks = [
     top: 1rem;
   }
 
-  /* A thin slice of the same coast. The page below it is the water. */
+  /* A thin slice of the same coast. The page below it is the water. Phones get a picture of their own;
+     wider screens show the peaks and boats of one ten times as wide as it is high. */
   .strip {
     display: block;
-    height: clamp(6.5rem, 15.5vw, 16rem);
-    background: var(--deep) var(--moment-strip) 62% 100% / cover no-repeat;
+    height: var(--strip);
+    background: var(--deep) var(--moment-strip) 50% 50% / cover;
+  }
+
+  @media (min-width: 36em) {
+    .strip {
+      background-image: var(--moment-banner);
+      background-position: 62% 85%;
+    }
   }
 
   /* Light just under the surface. */
-  header:not(.over) {
-    background: linear-gradient(to bottom, rgb(255 255 255 / 0.09), transparent) 0 clamp(6.5rem, 15.5vw, 16rem) / 100% 7rem no-repeat;
+  .head:not(.over) {
+    --strip: clamp(6.5rem, 15.5vw, 18rem);
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0.09), transparent) 0 var(--strip) / 100% 7rem no-repeat;
   }
 
   .bar {
@@ -91,14 +102,26 @@ const navLinks = [
   }
 
   .over {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 1;
     color: #fff;
   }
 
   .over .bar {
-    padding-block: clamp(1rem, 3vh, 1.75rem);
+    max-width: none;
+    padding: 0;
+  }
+
+  .over nav {
+    font-size: clamp(1.0625rem, min(1.5vw, 2.1svh), 1.5rem);
+  }
+
+  /* Six links on one line, or three over three. A lone "Email" on a second line looks like a mistake. */
+  @media (max-width: 23.99em) {
+    .over nav {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      justify-content: start;
+      gap: 0 clamp(0.5rem, 15vw - 1.5rem, 1.5rem);
+    }
   }
 
   .over a:hover {

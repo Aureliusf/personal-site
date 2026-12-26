@@ -444,6 +444,17 @@ const lanes = [12, 31, 50, 69, 88];
     .pdf { aspect-ratio: auto; width: 62%; min-height: 14rem; padding: 1rem; margin-inline: auto; }
   }
 
+  /* Zoomed in as far as 200% on a phone, the field names get a line of their own. */
+  @container (max-width: 13.5rem) {
+    .pdf { width: 100%; }
+    .case table, .case tbody { display: block; }
+    .case thead { display: none; }
+    .case tr { display: grid; grid-template-columns: 1fr 1fr 1.25rem; padding-block: 0.4rem; }
+    .case tbody :is(th, td) { padding-block: 0; }
+    .case th { grid-column: 1 / -1; }
+    .ap fieldset { grid-template-columns: 1fr; }
+  }
+
   fieldset {
     display: grid;
     grid-template-columns: 1fr 1fr;

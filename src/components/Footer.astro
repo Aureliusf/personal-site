@@ -2,6 +2,7 @@
 import { profile } from '../data/agent-profile';
 
 const year = new Date().getFullYear();
+const [mailbox, host] = profile.email.split('@');
 const links = [
   { href: profile.links.resume, label: 'Resume (PDF)' },
   { href: profile.links.github, label: 'GitHub' },
@@ -13,7 +14,7 @@ const links = [
 ---
 <footer>
   <div class="wrap">
-    <a class="mail" href={`mailto:${profile.email}`}>{profile.email}</a>
+    <a class="mail" href={`mailto:${profile.email}`}>{mailbox}@<wbr />{host}</a>
     <ul>
       {links.map(({ href, label }) => (
         <li><a href={href} {...(href.startsWith('/') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>{label}</a></li>
@@ -37,6 +38,8 @@ const links = [
 
   .mail {
     display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     font-size: clamp(1.75rem, 6vw, 5rem);
     font-weight: 640;
     line-height: 1.1;

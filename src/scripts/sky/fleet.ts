@@ -17,8 +17,8 @@ export interface View {
   /** Direction of the sun or moon, seen from the boats. */
   lamp: number[];
   look: Look;
-  /** Where the coast stands: centre in screen heights, and scale. */
-  coast: [number, number];
+  /** Where the coast stands: centre in screen heights, and scale across and up. */
+  coast: [number, number, number];
   /** How dark it is, 0 to 1. Lanterns and windows come on. */
   dark: number;
 }
@@ -211,17 +211,31 @@ function buoy() {
 // Down past us with the wind on the quarter, gybe round the near buoy, run away, harden up along the
 // shore, tack round the far buoy and come back. The wind blows from behind our left shoulder.
 
+/** Metres a second on a straight leg. */
+const SPEED = 1.15;
 const WIND = [Math.SQRT1_2, Math.SQRT1_2];
 const STEPS = 480;
 /** From the boats' track to the middle of a buoy. The boom reaches 1.95 m out on a run, and the buoy is 0.58 m round. */
 const CLEAR = 2.96;
+/** From the boats' track to the edge of the picture. */
+const ROOM = 2.5;
 
-interface Course { at: (s: number) => [number, number]; length: number; marks: [number, number][] }
+interface Course {
+  at: (s: number) => [number, number];
+  /** How far round a boat is after so many seconds, and how long a round takes. */
+  after: (t: number) => number;
+  lap: number;
+  marks: [number, number][];
+}
 
 function course(aspect: number, wide: number, strip: boolean, near: number, far: number): Course {
   // Corners: share of the screen's width from the middle, and distance.
   const w = aspect * (strip ? 0.5 : 1);
-  const x = (share: number, z: number): [number, number] => [share * w * z, z];
+  const x = (share: number, z: number): [number, number] => {
+    // A whole boat with its boom out has to fit between the course and the edge of the picture.
+    const most = max(0.5, (w * z) / 2 - ROOM);
+    return [max(-most, min(most, share * w * z)), z];
+  };
   const corners = [x(mix(-0.52, -0.4, wide), near), x(mix(0.3, 0.3, wide), near * 1.03), x(mix(0.36, 0.36, wide), far * 0.94), x(mix(-0.32, -0.3, wide), far)];
   const radius = [mix(2.4, 4, wide), mix(1.7, 2.2, wide), mix(2.4, 5, wide), mix(1.8, 2.4, wide)];
   const path: [number, number][] = [], marks: [number, number][] = [];
@@ -235,8 +249,13 @@ function course(aspect: number, wide: number, strip: boolean, near: number, far:
       path.push([0, 1].map((j) => (1 - t) ** 2 * from[j] + 2 * t * (1 - t) * c[j] + t * t * to[j]) as [number, number]);
     }
     if (i % 2) {
-      const l = hypot(a[0] / la + b[0] / lb, a[1] / la + b[1] / lb), inside = cut * 0.35 + CLEAR;
-      marks.push([0, 1].map((j) => c[j] + ((a[j] / la + b[j] / lb) / l) * inside) as [number, number]);
+      const l = hypot(a[0] / la + b[0] / lb, a[1] / la + b[1] / lb);
+      const at = (inside: number) => [0, 1].map((j) => c[j] + ((a[j] / la + b[j] / lb) / l) * inside) as [number, number];
+      // In a tight corner both legs run past the buoy, so it moves in until they clear it too.
+      const off = (m: number[], u: number[]) => abs((m[0] - c[0]) * u[1] - (m[1] - c[1]) * u[0]);
+      let inside = cut * 0.35 + CLEAR;
+      while (inside < min(la, lb) / 2 && min(off(at(inside), a) / la, off(at(inside), b) / lb) < CLEAR) inside += 0.1;
+      marks.push(at(inside));
     }
   });
   // Even steps along the path.
@@ -249,11 +268,29 @@ function course(aspect: number, wide: number, strip: boolean, near: number, far:
     const t = lengths[i] ? (s - done) / lengths[i] : 0, q = path[(i + 1) % path.length];
     even.push([mix(path[i][0], q[0], t), mix(path[i][1], q[1], t)]);
   }
+  const at = (s: number): [number, number] => {
+    const k = (((s / length) % 1) + 1) % 1 * STEPS, i = k | 0, t = k - i, p = even[i % STEPS], q = even[(i + 1) % STEPS];
+    return [mix(p[0], q[0], t), mix(p[1], q[1], t)];
+  };
+  // A boat loses way as it turns and takes longer to get it back. Two rounds settle the start.
+  const step = length / STEPS, times = [0];
+  let speed = SPEED;
+  for (let k = 0; k < STEPS * 2; k++) {
+    const a = at((k - 1) * step), b = at(k * step), d = at((k + 1) * step + 0.6), e = at(k * step - 0.6);
+    const bend = abs(Math.atan2((b[0] - a[0]) * (d[1] - e[1]) - (b[1] - a[1]) * (d[0] - e[0]), (b[0] - a[0]) * (d[0] - e[0]) + (b[1] - a[1]) * (d[1] - e[1])));
+    const curve = hypot(d[0] - e[0], d[1] - e[1]) / (step + 1.2);
+    const goal = SPEED * (1 - 0.45 * min(1, max(bend * 1.5, (1 - curve) * 14)));
+    speed += (goal - speed) * min(1, step * (goal < speed ? 1.6 : 0.3));
+    if (k >= STEPS) times.push(times[times.length - 1] + step / speed);
+  }
+  const lap = times[STEPS];
   return {
-    length, marks,
-    at(s) {
-      const k = (((s / length) % 1) + 1) % 1 * STEPS, i = k | 0, t = k - i, p = even[i % STEPS], q = even[(i + 1) % STEPS];
-      return [mix(p[0], q[0], t), mix(p[1], q[1], t)];
+    at, marks, lap,
+    after(t) {
+      const u = ((t % lap) + lap) % lap;
+      let i = 0;
+      for (let jump = 256; jump; jump >>= 1) if (i + jump <= STEPS - 1 && times[i + jump] <= u) i += jump;
+      return (Math.floor(t / lap) * STEPS + i + (u - times[i]) / (times[i + 1] - times[i])) * step;
     },
   };
 }
@@ -268,8 +305,8 @@ const TEAM: { stripe: V3; vest: V3; number: string }[] = [
 
 /** Where a boat is and how it is sailing. */
 function sail(c: Course, i: number, count: number, time: number) {
-  const SPEED = 1.05;
-  const s = (i / count) * c.length + 0.18 * c.length + SPEED * time + 0.9 * sin(time * 0.05 + i * 2.1);
+  // Everyone sails the same course, a little unevenly spaced, and gains or loses a few lengths.
+  const s = c.after(((i + 0.13 * sin(i * 2.4)) / count + 0.18) * c.lap + time + 0.9 * sin(time * 0.05 + i * 2.1) + 0.5 * sin(time * 0.021 + i * 1.3));
   const ahead = c.at(s + 0.7), behind = c.at(s - 0.7), [x, z] = c.at(s);
   const l = hypot(ahead[0] - behind[0], ahead[1] - behind[1]);
   const fx = (ahead[0] - behind[0]) / l, fz = (ahead[1] - behind[1]) / l;
@@ -289,8 +326,44 @@ function sail(c: Course, i: number, count: number, time: number) {
   };
 }
 
+interface Shape { aspect: number; wide: number; strip: boolean }
+const camera = ({ aspect, wide, strip }: Shape) => {
+  const focal = strip ? 1.7 : mix(0.94, 1.02, wide);
+  const c = course(aspect / focal, wide, strip, strip ? 30 : mix(21, 14.5, wide), strip ? 70 : mix(39, 34, wide));
+  return { focal, c, count: strip || wide > 0.5 ? 5 : 4 };
+};
+
+/**
+ * The second of the race to open on, for any shape of window: a near boat side on, whole, and clear of
+ * both buoys and the others. A still shows this one moment for good.
+ */
+export function openingMoment(shape: Shape) {
+  const { focal, c, count } = camera(shape), edge = shape.aspect / 2 / focal;
+  let best = 0, least = Infinity;
+  for (let t = 0; t < 90; t += 0.5) {
+    const boats = Array.from({ length: count }, (_, i) => sail(c, i, count, t));
+    // Across the picture, -1 to 1, and half the width a boat takes there.
+    const seen = boats.map((b, i) => ({ i, x: b.x / b.z / edge, half: (0.5 + 1.1 * max(abs(b.fx), abs(b.fz) * abs(b.boom))) / b.z / edge, z: b.z, fx: b.fx }));
+    for (const hero of seen.filter((b) => abs(b.fx) > 0.8)) {
+      // On a wide screen the time control takes the lower right.
+      let cost = (shape.wide > 0.5 ? 4 * max(0, abs(hero.x) - 0.12) : abs(hero.x)) + hero.z / 12;
+      // Clear of the buoys now above all, and still clear a few seconds later.
+      for (const later of [0, 2.5, 5]) {
+        const b = sail(c, hero.i, count, t + later);
+        for (const [x, z] of c.marks) cost += (later ? 2 : 20) * max(0, 1.15 * hero.half + 0.75 / z / edge - abs(x / z / edge - b.x / b.z / edge));
+      }
+      for (const b of seen) cost += 8 * max(0, abs(b.x) + b.half - 0.98) + (b === hero ? 0 : 4 * max(0, hero.half + b.half - abs(b.x - hero.x)));
+      // Nor should the rest pile up on each other or on the buoys.
+      for (const b of seen) for (const [x, z] of c.marks) cost += 3 * max(0, b.half + 0.75 / z / edge - abs(x / z / edge - b.x));
+      seen.forEach((a, i) => seen.slice(i + 1).forEach((b) => (cost += max(0, a.half + b.half - abs(a.x - b.x)))));
+      if (cost < least) [best, least] = [t, cost];
+    }
+  }
+  return best;
+}
+
 // Houses of the villages as scripts/sky/bake-coast.mjs prints them.
-const WINDOWS = [[-0.1507, 0.0188], [-0.2038, 0.0236], [-0.1351, 0.0215], [-0.0501, 0.0187], [-0.2038, 0.0119], [-0.0781, 0.022], [-0.1723, 0.0173], [-0.0972, 0.0196], [-0.2231, 0.0236], [-0.1759, 0.0184], [-0.1111, 0.0204], [-0.6898, 0.0381], [-0.7627, 0.0397], [-0.7218, 0.0375], [-0.6668, 0.0407], [-0.6482, 0.0375], [-0.7171, 0.0276], [-1.1226, 0.0355], [-1.0668, 0.0226], [-1.0822, 0.034], [0.1942, 0.0398], [0.2282, 0.0422], [0.2425, 0.0554]];
+const WINDOWS = [[-0.1507, 0.0195], [-0.2038, 0.0241], [-0.1351, 0.0229], [-0.0501, 0.019], [-0.2038, 0.0108], [-0.0781, 0.023], [-0.1723, 0.0165], [-0.0972, 0.0211], [-0.2231, 0.025], [-0.1759, 0.0189], [-0.1111, 0.0222], [-0.6898, 0.0396], [-0.7627, 0.0421], [-0.7218, 0.0355], [-0.6668, 0.0416], [-0.6482, 0.038], [-0.7171, 0.0275], [-1.1226, 0.0337], [-1.0668, 0.0254], [-1.0822, 0.0327], [0.1942, 0.0408], [0.2282, 0.0442], [0.2425, 0.0559]];
 
 // ---- Drawing -------------------------------------------------------------------------------
 
@@ -498,7 +571,7 @@ export function createFleet(gl: WebGL2RenderingContext, build: (vertex: string, 
 
   const picture = gl.createTexture(), drawn = gl.createFramebuffer(), solved = gl.createFramebuffer();
   const colour = gl.createRenderbuffer(), depth = gl.createRenderbuffer();
-  let width = 0, height = 0, plan: Course | null = null, planned = '';
+  let width = 0, height = 0, plan: ReturnType<typeof camera> | null = null, planned = '';
   function resize(w: number, h: number) {
     if (w === width && h === height) return;
     [width, height] = [w, h];
@@ -522,11 +595,9 @@ export function createFleet(gl: WebGL2RenderingContext, build: (vertex: string, 
     const { aspect, wide, strip, time, look } = view;
     gl.activeTexture(gl.TEXTURE1);
     resize(w, Math.round(screen * BAND));
-    const focal = strip ? 1.7 : mix(0.94, 1.02, wide);
-    const near = strip ? 30 : mix(17.5, 14.5, wide), far = strip ? 70 : mix(33, 34, wide);
     const key = [aspect, strip].join();
-    if (key !== planned) { planned = key; plan = course(aspect / focal, wide, strip, near, far); }
-    const c = plan!, count = strip ? 5 : wide > 0.5 ? 5 : 4;
+    if (key !== planned) { planned = key; plan = camera(view); }
+    const { focal, c, count } = plan!;
     const fleet = Array.from({ length: count }, (_, i) => sail(c, i, count, time)).map((b, i) => ({ ...b, i })).sort((a, b) => b.z - a.z);
 
     // Wakes, then lanterns and windows, rebuilt every frame in one small buffer.
@@ -550,8 +621,8 @@ export function createFleet(gl: WebGL2RenderingContext, build: (vertex: string, 
       for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) add([x + u * r, y + v * r, z], colour, KIND.lamp, u, v);
     };
     if (view.dark > 0.02) {
-      const z = 300, [cx, scale] = view.coast;
-      WINDOWS.forEach(([x, h], i) => glow(((cx - aspect / 2 + x * scale) * z) / focal, EYE + ((h * scale) * z) / focal, z, (0.011 * z) / focal, view.dark * (0.55 + 0.45 * ((i * 0.618) % 1))));
+      const z = 300, [cx, across, up] = view.coast;
+      WINDOWS.forEach(([x, h], i) => glow(((cx - aspect / 2 + x * across) * z) / focal, EYE + ((h * up) * z) / focal, z, (0.011 * z) / focal, view.dark * (0.55 + 0.45 * ((i * 0.618) % 1))));
       for (const b of fleet) glow(b.x + b.fx * MAST + b.heel * b.fz * 2.7, 2.72 + b.bob, b.z + b.fz * MAST - b.heel * b.fx * 2.7 - 0.1, 0.5, view.dark);
     }
     const lamps = data.length / FLOATS - wakes;

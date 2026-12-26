@@ -1,6 +1,7 @@
 import { fragment, vertex } from './shader';
 import { lookAt } from './palette';
-import { createFleet } from './fleet';
+import { createFleet, openingMoment } from './fleet';
+import { compose, smooth, type Box, type Composition } from './compose';
 
 export interface Frame {
   alt: number;
@@ -13,14 +14,11 @@ export interface Frame {
   /** Linear rgb of the page below the water. */
   page: number[];
   moonPhase: number;
+  /** Where the page's words stand over the sky. */
+  words?: Box[];
   /** A wide, shallow crop for the header of inner pages. */
   strip?: boolean;
 }
-
-const smooth = (a: number, b: number, v: number) => {
-  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 /** How far past the edge the sun stands, in screen heights. Clears the disc and the bright part of its glow. */
 const OUTSIDE = 0.17;
@@ -40,6 +38,9 @@ export function sunAcross({ alt, rising, day, strip }: Pick<Frame, 'alt' | 'risi
     ? across + (-out - across) * below
     : across + (1 + out - across) * below * smooth(5.2, 9, alt) * (1 - smooth(0.9, 1.15, aspect));
 }
+
+/** The second of the race a window of this shape opens on. */
+export const openingTime = (aspect: number, strip = false) => openingMoment({ aspect, wide: strip ? 1 : smooth(0.6, 1.35, aspect), strip });
 
 export function createSky(canvas: HTMLCanvasElement, clouds: TexImageSource, coast: TexImageSource) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
@@ -76,6 +77,8 @@ export function createSky(canvas: HTMLCanvasElement, clouds: TexImageSource, coa
     return found.get(name)!;
   };
 
+  let fit: Composition, fitted = '';
+
   return {
     /** Wait for the first picture. */
     finish: () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)),
@@ -86,15 +89,13 @@ export function createSky(canvas: HTMLCanvasElement, clouds: TexImageSource, coa
       const wide = frame.strip ? 1 : smooth(0.6, 1.35, aspect);
       const look = lookAt(frame.alt, frame.rising);
       const sun = smooth(-9, -5, frame.alt);
-      const horizonY = frame.strip ? 0.2 : 0.275 - 0.005 * wide;
-      const moon = frame.strip ? [0.36, 0.56] : [0.84 - 0.35 * wide, 0.5 + 0.06 * wide];
+      const words = frame.words ?? [], key = JSON.stringify([aspect, words, frame.heroHeight, frame.strip]);
+      if (key !== fitted) [fit, fitted] = [compose(aspect, words, frame.heroHeight, frame.strip), key];
+      const { horizon: horizonY, moon, coast, cloud, shades } = fit;
       const sunX = sunAcross(frame, aspect);
       const usesSun = frame.alt > -9;
 
       const lamp = [usesSun ? sunX : moon[0], usesSun ? 0.012 + frame.alt * 0.0165 + 0.008 * Math.max(0, frame.alt - 7) ** 1.9 : moon[1]];
-      // The land grows a little with the width so a very wide screen never sees its end.
-      const land = frame.strip ? Math.max(1.75, aspect * 0.36) : Math.max(0.78 + 0.32 * wide, aspect * 0.53);
-      const peak = aspect * (frame.strip ? 0.6 : 0.42 + 0.18 * wide);
       // Boats are under water with the page long before they leave the picture.
       const hy = horizonY + frame.scroll * 0.8;
       if (hy < 1.2) {
@@ -102,7 +103,7 @@ export function createSky(canvas: HTMLCanvasElement, clouds: TexImageSource, coa
         const height = Math.tan((Math.min(70, Math.max(usesSun ? frame.alt : 35, 2)) * Math.PI) / 180);
         const across = (lamp[0] - 0.5) * 2.6, long = Math.hypot(across, height, 0.55);
         drawFleet({
-          aspect, hy, wide, strip: !!frame.strip, time: frame.time, look, coast: [peak, land],
+          aspect, hy, wide, strip: !!frame.strip, time: frame.time, look, coast,
           lamp: [across / long, height / long, 0.55 / long], dark: 1 - smooth(-6.5, -2, frame.alt),
         }, width, canvas.height);
       }
@@ -113,18 +114,22 @@ export function createSky(canvas: HTMLCanvasElement, clouds: TexImageSource, coa
       gl.uniform1i(at('atlas'), 0);
       gl.uniform1i(at('fleet'), 1);
       gl.uniform1i(at('land'), 2);
-      gl.uniform2f(at('coast'), peak, land);
+      gl.uniform3f(at('coast'), ...coast);
       gl.uniform2f(at('size'), width, height);
       gl.uniform1f(at('time'), frame.time);
       gl.uniform1f(at('scroll'), frame.scroll);
       gl.uniform1f(at('heroHeight'), frame.heroHeight);
       gl.uniform1f(at('horizonY'), horizonY);
-      gl.uniform1f(at('cloudScale'), frame.strip ? 1.45 : 0.33 + 0.24 * wide);
-      gl.uniform1f(at('cloudX'), frame.strip ? 0.72 : 0.98 - 0.14 * wide);
+      gl.uniform1f(at('cloudScale'), cloud[0]);
+      gl.uniform1f(at('cloudX'), cloud[1]);
+      gl.uniform1f(at('cloudFrom'), cloud[2] ? (frame.strip ? -9 : -0.53) : 0.2);
+      gl.uniform4fv(at('shadeA'), shades[0]);
+      gl.uniform4fv(at('shadeB'), shades[1]);
+      gl.uniform2fv(at('shadeBy'), shades[2]);
       gl.uniform2f(at('lamp'), lamp[0], lamp[1]);
       gl.uniform1f(at('sunUp'), usesSun ? Math.max(sun, 0.001) : 0);
       gl.uniform1f(at('high'), usesSun ? smooth(6, 34, frame.alt) : 0.35);
-      gl.uniform4f(at('moon'), moon[0], moon[1], frame.moonPhase, 1 - smooth(-12, -8, frame.alt));
+      gl.uniform4f(at('moon'), moon[0], moon[1], frame.moonPhase, moon[2] * (1 - smooth(-12, -8, frame.alt)));
       gl.uniform1f(at('cirrusAmount'), look.cirrus);
       for (const k of ['power', 'bloom', 'stars'] as const) gl.uniform1f(at(k), look[k]);
       for (const k of ['zenith', 'mid', 'horizon', 'glow', 'light', 'ambient', 'shade', 'haze', 'water', 'ice'] as const) gl.uniform3fv(at(k), look[k]);

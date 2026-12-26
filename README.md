@@ -77,6 +77,9 @@ The home page draws the coast of Asturias in WebGL, from the sea looking south, 
 round two buoys. The light is the sun's at the current hour in Miami. `src/scripts/sky/` holds the sun position, the
 colours by hour, the shader, the fleet and the page controller. `fleet.ts` builds the boats, works out their course and
 sail trim from the time alone, and draws them upright and mirrored into a texture that the shader lays into the scene.
+`compose.ts` decides the layout: the page measures its links, name and role, and the mountains, clouds and moon are
+fitted round them, in the live scene and in the stills alike. A visitor who prefers less motion gets the scene drawn
+once for their window. The stills show until it loads, and stay if there is no WebGL.
 Three scripts make the assets, and their output is committed:
 
 - `node scripts/sky/bake-clouds.mjs` grows and lights the clouds into `static/sky/clouds.webp`.
@@ -85,5 +88,5 @@ Three scripts make the assets, and their output is committed:
   house positions it prints into `fleet.ts`, where their windows are lit.
 - `node scripts/sky/stills.mjs` renders the fallback stills, the strips on inner pages and the share image. It needs
   `CHROMIUM` and `PUPPETEER` set to a Chromium binary and a `puppeteer-core` folder. Rerun it after changing the
-  shader, the palette, the fleet, the clouds or the coast. `--sheet --time=0,5,10` makes a contact sheet of
+  shader, the layout, the palette, the fleet, the clouds or the coast. `--sheet --time=0,5,10` makes a contact sheet of
   the boats going round.

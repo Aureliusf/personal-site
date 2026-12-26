@@ -22,8 +22,10 @@
   --code-bg: #261d3c;
   --code-text: #f6e0d0;
   --moment-wide: url('/sky/golden-wide.webp');
+  --moment-pano: url('/sky/golden-pano.webp');
   --moment-tall: url('/sky/golden-tall.webp');
   --moment-strip: url('/sky/golden-strip.webp');
+  --moment-banner: url('/sky/golden-banner.webp');
   color-scheme: dark;
 }
 
@@ -44,8 +46,10 @@
   --code-bg: #1f2344;
   --code-text: #f0dfe6;
   --moment-wide: url('/sky/dawn-wide.webp');
+  --moment-pano: url('/sky/dawn-pano.webp');
   --moment-tall: url('/sky/dawn-tall.webp');
   --moment-strip: url('/sky/dawn-strip.webp');
+  --moment-banner: url('/sky/dawn-banner.webp');
 }
 
 :root[data-moment='morning'] {
@@ -65,8 +69,10 @@
   --code-bg: #0a2e43;
   --code-text: #d2e6ec;
   --moment-wide: url('/sky/morning-wide.webp');
+  --moment-pano: url('/sky/morning-pano.webp');
   --moment-tall: url('/sky/morning-tall.webp');
   --moment-strip: url('/sky/morning-strip.webp');
+  --moment-banner: url('/sky/morning-banner.webp');
 }
 
 :root[data-moment='noon'] {
@@ -86,8 +92,10 @@
   --code-bg: #07323d;
   --code-text: #d0e9e6;
   --moment-wide: url('/sky/noon-wide.webp');
+  --moment-pano: url('/sky/noon-pano.webp');
   --moment-tall: url('/sky/noon-tall.webp');
   --moment-strip: url('/sky/noon-strip.webp');
+  --moment-banner: url('/sky/noon-banner.webp');
 }
 
 :root[data-moment='dusk'] {
@@ -107,8 +115,10 @@
   --code-bg: #0d2236;
   --code-text: #d5e2ea;
   --moment-wide: url('/sky/dusk-wide.webp');
+  --moment-pano: url('/sky/dusk-pano.webp');
   --moment-tall: url('/sky/dusk-tall.webp');
   --moment-strip: url('/sky/dusk-strip.webp');
+  --moment-banner: url('/sky/dusk-banner.webp');
 }
 
 :root[data-moment='night'] {
@@ -128,8 +138,10 @@
   --code-bg: #04111e;
   --code-text: #cfdeec;
   --moment-wide: url('/sky/night-wide.webp');
+  --moment-pano: url('/sky/night-pano.webp');
   --moment-tall: url('/sky/night-tall.webp');
   --moment-strip: url('/sky/night-strip.webp');
+  --moment-banner: url('/sky/night-banner.webp');
 }
 
 @layer base {
@@ -138,6 +150,8 @@
   }
 
   html {
+    /* Everything grows a little on a very large screen, and only when it is large both ways. */
+    font-size: calc(100% + clamp(0px, min(0.4vw - 8px, 0.55vh - 6px), 7px));
     background-color: var(--bg-primary);
     transition: background-color 0.7s ease;
     scrollbar-color: var(--border-strong) var(--bg-primary);
@@ -161,10 +175,11 @@
     line-height: 1.08;
     letter-spacing: -0.015em;
     text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   h1 {
-    font-size: clamp(2.75rem, 6.5vw, 5.25rem);
+    font-size: clamp(min(2.75rem, 15vw), 6.5vw, 5.25rem);
     line-height: 0.98;
     letter-spacing: -0.025em;
   }
@@ -222,7 +237,7 @@
 @layer components {
   .wrap {
     width: 100%;
-    max-width: 80rem;
+    max-width: var(--page, 80rem);
     margin-inline: auto;
     padding-inline: clamp(1.25rem, 5vw, 4.5rem);
   }
@@ -240,6 +255,12 @@
     font-size: inherit;
     line-height: 1.62;
     color: var(--text-primary);
+    /* A long address or expression breaks before it widens the page. Code blocks and tables scroll. */
+    overflow-wrap: anywhere;
+  }
+
+  .prose :is(pre, table) {
+    overflow-wrap: normal;
   }
 
   .prose :where(p, li, td, th, h1, h2, h3, h4, strong, em, a) {

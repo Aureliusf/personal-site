@@ -187,15 +187,29 @@ const LAYERS = {
     // Sea stacks: x, z, radius, height.
     const stacks = [[-0.05, -0.01, 0.017, 0.042], [-0.088, 0.0, 0.008, 0.017], [0.522, 0.04, 0.016, 0.036], [0.556, 0.05, 0.009, 0.019], [0.58, 0.05, 0.005, 0.007], [-0.285, -0.02, 0.015, 0.03], [-0.255, 0.0, 0.006, 0.01], [-1.13, 0.0, 0.017, 0.034], [-1.17, 0.02, 0.008, 0.014]];
     const wood = (x, z) => smooth(0.02, 0.2, fbm(x * 11, z * 11, 4, 40) + 0.04);
+    // The rock lies in thick beds that dip to the west, and the sea has opened gullies along the joints.
+    const DIP = 0.34, BED = 105;
+    const beds = (x, z, h) => (h + x * DIP + 0.006 * fbm(x * 16, z * 16, 3, 70)) * BED;
+    const gully = (x) => {
+      let open = 0;
+      for (let i = Math.floor(x * 13) - 1; i <= x * 13 + 1; i++) {
+        const at = (i + 0.2 + 0.6 * cell(i, 5, 2)) / 13, wide = 0.007 + 0.012 * cell(i, 6, 2) ** 2;
+        open = Math.max(open, smooth(wide, 0, Math.abs(x - at)) * cell(i, 7, 2) ** 1.5);
+      }
+      return open;
+    };
     const parts = (x, z) => {
       const wx = x + 0.02 * fbm(x * 26, z * 26, 4, 14);
-      const back = z - 0.05 - shore(wx) - 0.05 * fbm(x * 15, z * 7, 4, 6) - 0.022 * ridged(x * 38, z * 14, 4, 26) + 0.012;
+      // Broad buttresses with bays between them, broken by the gullies.
+      const back = z - 0.05 - shore(wx) - 0.05 * fbm(x * 15, z * 7, 4, 6) - 0.03 * ridged(x * 15 + 2, z * 9, 3, 26) - 0.013 * gully(wx + z * 0.25) + 0.016;
       let h = -0.006, rock = 1;
       if (back > -0.03) {
         const top = cliff(x) * (1 + 0.75 * fbm(x * 13, z * 5, 4, 2));
-        // The face steps back on ledges.
-        const f = clamp(back / 0.03), ledge = f + 0.07 * Math.sin(f * 17 + 3 * noise(x * 30, 1, 2));
-        const face = clamp(ledge) ** 0.62;
+        const f = clamp(back / 0.034);
+        let face = f ** 0.7;
+        // Hard beds stand out as steps and the soft ones between them weather back into ledges.
+        const b = beds(x, z, top * face), k = b - Math.floor(b), hard = cell(Math.floor(b), 3, 3);
+        face = clamp(face + ((smooth(0.3, 0.72, k) - k) * (0.5 + 0.8 * hard) / BED) / Math.max(top, 0.02) * smooth(0, 0.15, f) * smooth(1, 0.8, f));
         const roll = Math.max(0, back - 0.02);
         h = top * face * smooth(-0.002, 0.004, back) + inland(x) * roll * (1 + 0.7 * fbm(x * 6, z * 6, 4, 19)) - 0.004 * (back < 0 ? 1 : 0);
         rock = 1 - smooth(0.82, 1.0, f + 0.25 * noise(x * 60, z * 60, 31));
@@ -240,16 +254,18 @@ const LAYERS = {
       cover(x, z, h, slope) {
         const { h: g, rock, back } = parts(x, z), s = stackAt(x, z), o = house(x, z);
         const patch = fbm(x * 50, z * 50, 4, 21) ;
-        const strata = 0.5 + 0.5 * noise((h + x * 0.42 + 0.012 * patch) * 300, x * 9, 1);
+        const b = beds(x, z, h), k = b - Math.floor(b);
+        // Each bed has its own grey, with a dark seam under it.
+        const strata = clamp(0.25 + 0.6 * cell(Math.floor(b), 3, 3) + 0.22 * noise(b * 4, x * 14, 1)) * (1 - 0.5 * smooth(0.16, 0.02, k));
         const wet = smooth(0.001, 0.007, h + 0.002 * patch);
-        const stone = Math.max(0.13, (0.2 + 0.36 * strata + 0.4 * patch) * mix(0.4, 1, wet));
+        const stone = Math.max(0.13, (0.2 + 0.4 * strata + 0.42 * patch) * mix(0.4, 1, wet));
         if (o && h > o.floor + 0.0004) return h > o.floor + o.tall - 0.0003 ? [0, 0.02] : [0, 1];
         if (s > g) return [smooth(0.026, 0.033, h) * smooth(2.2, 1.1, slope) * 0.9, stone];
         if (cliff(x) < 0.02 && back < 0.028) return [0, mix(0.45, 0.76, smooth(0.0005, 0.003, h))]; // sand
         const f = fields(x * 17, z * 13);
         const tree = h - g > 0.0012 ? 1 : 0;
         const meadow = 0.66 + 0.34 * f.id + 0.2 * patch;
-        const scrub = smooth(-0.05, 0.3, patch + 0.3 * noise(x * 90, h * 120, 6)) * smooth(0.008, 0.024, h) * 0.85;
+        const scrub = smooth(-0.05, 0.3, patch + 0.3 * noise(x * 90, (h + x * DIP) * 220, 6)) * smooth(0.008, 0.024, h) * 0.85;
         const green = Math.max(1 - rock, scrub);
         return [green, mix(stone, mix(meadow, 0.17 + 0.1 * patch, tree), green)];
       },
@@ -295,7 +311,7 @@ function draw(name) {
         const [green, tone] = cover(xx, zz, hh, slope);
         // Rough rock, too fine for the ground itself.
         const rough = bump * (1 - green * 0.8), n0 = noise(xx * freq, hh * freq, zz * freq);
-        const nx = -gx + rough * (n0 + noise(xx * freq * 0.4, hh * freq * 0.25, 7)), ny = 1 + rough * noise(xx * freq * 0.7, hh * freq * 1.6, 5), nz = -gz - 0.0001;
+        const nx = -gx + rough * (n0 + noise(xx * freq * 0.4, hh * freq * 0.4, 7)), ny = 1 + rough * noise(xx * freq * 0.7, hh * freq * 1.6, 5), nz = -gz - 0.0001;
         const l = Math.hypot(nx, ny, nz);
         const lit = LIGHTS.map((L) => {
           const a = (nx * L[0] + ny * L[1] + nz * L[2]) / l;
