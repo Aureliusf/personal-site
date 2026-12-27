@@ -97,6 +97,8 @@ We also ran a separate test comparing the calculation against real screenshots o
 
 [Cua merged the change](https://github.com/trycua/cua/pull/10390) in their own PR. They caught a couple of places where our code was asking macOS for information we already had. They removed those extra lookups and added more tests.
 
+On December 27, my change shipped in [Cua Driver 0.87.0](https://github.com/trycua/cua/releases/tag/cua-driver-rs-v0.87.0).
+
 When I saw the original screenshot code, my first thought was that an agent probably wrote it. I have no idea if one did. The click landed in the right place, even in the weird edge cases, and it was fast enough.
 
 I think a lot of our work as software engineers is going to be asking more of the things we build and the tools we use. That means noticing stuff like this and caring enough to iron it out.
