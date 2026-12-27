@@ -48,19 +48,12 @@ const updated = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric'
 
 <style>
   .usage {
-    --gpt: #11161b;
-    --claude: #c4532a;
-    --gemini: #0086ab;
-    --others: #97a3ae;
+    --gpt: var(--text-primary);
+    --claude: var(--chart-warm);
+    --gemini: var(--chart-cool);
+    --others: var(--chart-rest);
     position: relative;
     print-color-adjust: exact;
-  }
-
-  :global([data-theme='dark']) .usage {
-    --gpt: #e8edf2;
-    --claude: #ff9b78;
-    --gemini: #4fb4d1;
-    --others: #5d6a77;
   }
 
   .usage :global([data-family='GPT']) {
@@ -111,7 +104,7 @@ const updated = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric'
     left: 0;
     border-radius: 8px;
     background: var(--pill);
-    box-shadow: 0 1px 2px rgb(20 40 60 / 0.14);
+    box-shadow: var(--raised);
   }
 
   .tabs[data-live] .pill {
@@ -128,7 +121,7 @@ const updated = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric'
   #this-week:checked ~ .tabs [for='this-week'],
   #last-30:checked ~ .tabs [for='last-30'] {
     background: var(--pill);
-    box-shadow: 0 1px 2px rgb(20 40 60 / 0.12);
+    box-shadow: var(--raised);
     color: var(--text-primary);
   }
 
