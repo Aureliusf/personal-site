@@ -552,10 +552,13 @@ pre.mermaid svg :is(.marker, .arrowMarkerPath) {
 
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Off, not very short: a duration alone gives every element a transition on every property, and a
+       script that sets a size and measures it straight away, as the diagrams do, reads the old one. */
+    transition: none !important;
   }
 }
 
