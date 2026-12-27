@@ -1,0 +1,621 @@
+---
+// A try-out tool for choosing the site's colours, on every page of the feat/palette-tool branch only.
+// It has its own fixed greys, so it can be read over any palette. The rules live in scripts/palette/engine.mjs.
+import { engine } from '../scripts/palette/engine.mjs';
+import { presets } from '../scripts/palette/presets';
+
+const { read } = engine();
+const fields = ['Background', 'Text', 'Accent', 'Panels'];
+---
+
+<div class="palette">
+  <button type="button" class="open" aria-expanded="false" aria-controls="palette-panel" aria-label="Try other colors">
+    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="7" cy="7.5" r="4.5" fill="#f2f2f2"></circle><circle cx="13" cy="7.5" r="4.5" fill="#a6a6a6"></circle><circle cx="10" cy="13" r="4.5" fill="#6e6e6e"></circle></svg>
+  </button>
+
+  <section id="palette-panel" class="panel" aria-label="Colors" hidden>
+    <header>
+      <h2>Colors: <span data-name>Current</span></h2>
+      <button type="button" data-close>Close</button>
+    </header>
+
+    <div class="scroll">
+      <ul class="presets" aria-label="Palettes">
+        {presets.map(({ name, code }) => {
+          const { light, dark } = read(code);
+          return (
+            <li>
+              <button type="button" data-preset={code} aria-pressed="false">
+                <span class="tile" aria-hidden="true">
+                  {[light, dark].map(([bg, text, accent, panel]) => (
+                    <span style={`background:${bg};color:${text}`}>Aa<i style={`background:${accent}`}></i><i style={`background:${panel}`}></i></span>
+                  ))}
+                </span>
+                {name}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div class="row three">
+        <button type="button" data-do="shuffle">Shuffle</button>
+        <button type="button" data-do="undo">Undo</button>
+        <button type="button" data-do="reset">Reset</button>
+      </div>
+
+      <fieldset class="themes">
+        <legend>Edit the colors of</legend>
+        <label><input type="radio" name="palette-theme" value="light" /><span>Light</span></label>
+        <label><input type="radio" name="palette-theme" value="dark" /><span>Dark</span></label>
+      </fieldset>
+
+      <div class="fields">
+        {fields.map((name, i) => (
+          <div class="field" role="group" aria-label={name}>
+            <span>{name}</span>
+            <input type="color" data-pick={i} aria-label={`${name}, color picker`} />
+            <input type="text" data-hex={i} aria-label={`${name}, six-digit hex`} aria-describedby="palette-hint" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          </div>
+        ))}
+        <p id="palette-hint" class="hint" role="alert"></p>
+      </div>
+
+      <div class="contrast">
+        <p>Contrast at its lowest. 4.5 or more reads well.</p>
+        <dl>
+          {[['text', 'Body text'], ['muted', 'Muted text'], ['accent', 'Accent links']].map(([key, name]) => (
+            <div data-contrast={key}><dt>{name}</dt><dd></dd></div>
+          ))}
+        </dl>
+      </div>
+
+      <label class="switch"><input type="checkbox" data-tint /><span>Tint home by the time of day</span></label>
+
+      <div class="row">
+        <button type="button" data-do="link">Copy link</button>
+        <button type="button" data-do="colors">Copy colors</button>
+      </div>
+      <p class="said" role="status"></p>
+      <textarea class="copy" readonly hidden rows="5" aria-label="Copy this text"></textarea>
+    </div>
+  </section>
+</div>
+
+<script is:inline>
+  // Still open on the next page, from its first frame.
+  try {
+    if (sessionStorage.getItem('palette-open')) {
+      document.getElementById('palette-panel').hidden = false;
+      document.querySelector('.palette').dataset.open = '';
+      document.querySelector('.palette .open').setAttribute('aria-expanded', 'true');
+    }
+  } catch (e) {}
+</script>
+
+<script>
+  import type { Palette } from './PaletteHead.astro';
+  import { presets } from '../scripts/palette/presets';
+
+  type Theme = 'light' | 'dark';
+  const palette = (window as unknown as { palette: Palette }).palette;
+  const root = document.documentElement;
+  const tool = document.querySelector<HTMLElement>('.palette')!;
+  const find = <T extends HTMLElement = HTMLElement>(selector: string) => tool.querySelector<T>(selector)!;
+  const all = <T extends HTMLElement = HTMLElement>(selector: string) => [...tool.querySelectorAll<T>(selector)];
+  const [opener, panel, hint, said, copy] = [find('.open'), find('.panel'), find('.hint'), find('.said'), find<HTMLTextAreaElement>('.copy')];
+  const picks = all<HTMLInputElement>('[data-pick]');
+  const hexes = all<HTMLInputElement>('[data-hex]');
+  const theme = (): Theme => (root.dataset.theme === 'dark' ? 'dark' : 'light');
+  const same = (a: string, b: string) => a.replace(/-0$/, '') === b.replace(/-0$/, '');
+  const nameOf = (code: string) => presets.find((one) => same(one.code, code))?.name ?? 'Your own';
+
+  function draw() {
+    const now = palette.read(palette.code);
+    const four = now[theme()];
+    find('[data-name]').textContent = nameOf(palette.code);
+    for (const button of all('[data-preset]')) button.setAttribute('aria-pressed', String(same(button.dataset.preset!, palette.code)));
+    for (const radio of all<HTMLInputElement>('[name=palette-theme]')) radio.checked = radio.value === theme();
+    four.forEach((hex, i) => {
+      picks[i].value = hex;
+      if (hexes[i] === document.activeElement && hexes[i].value.replace('#', '').toLowerCase() === hex.slice(1)) return;
+      hexes[i].value = hex;
+      hexes[i].removeAttribute('aria-invalid');
+    });
+    if (!hexes.some((one) => one.hasAttribute('aria-invalid'))) hint.textContent = '';
+    for (const [key, value] of Object.entries(palette.check(four))) {
+      const line = find(`[data-contrast=${key}]`);
+      const low = value < 4.5;
+      line.toggleAttribute('data-low', low);
+      // Rounded down, so 4.49 is never shown as a pass.
+      line.querySelector('dd')!.textContent = `${(Math.floor(value * 10) / 10).toFixed(1)}${low ? ', too low to read well' : ', fine'}`;
+    }
+    find<HTMLInputElement>('[data-tint]').checked = now.tint;
+    // Not `disabled`: that would drop the keyboard focus on the last undo.
+    find('[data-do=undo]').setAttribute('aria-disabled', String(!palette.steps));
+    find('[data-do=reset]').setAttribute('aria-disabled', String(palette.code === palette.ORIGINAL));
+  }
+
+  let calm = 0;
+  /** The colours fade together, as they do between light and dark. */
+  function fade() {
+    clearTimeout(calm);
+    root.classList.add('theme-swap');
+    calm = window.setTimeout(() => root.classList.remove('theme-swap'), 340);
+  }
+  function choose(code: string, from?: string) {
+    fade();
+    const kept = palette.set(code, from);
+    said.textContent = kept ? '' : 'This browser won’t keep your choice. Use Copy link to save it.';
+    copy.hidden = true;
+  }
+  const withColor = (i: number, hex: string) => {
+    const next = palette.read(palette.code);
+    next[theme()][i] = hex.toLowerCase();
+    return palette.write(next);
+  };
+
+  // Opening and closing.
+  function open(on: boolean) {
+    panel.hidden = !on;
+    tool.toggleAttribute('data-open', on);
+    opener.setAttribute('aria-expanded', String(on));
+    try {
+      if (on) sessionStorage.setItem('palette-open', '1');
+      else sessionStorage.removeItem('palette-open');
+    } catch {}
+    (on ? find('[data-close]') : opener).focus({ preventScroll: true });
+  }
+  opener.addEventListener('click', () => open(true));
+  find('[data-close]').addEventListener('click', () => open(false));
+  panel.addEventListener('keydown', (event) => event.key === 'Escape' && open(false));
+
+  // A drag in the picker is one step for undo, however many colours it passes.
+  let before: string | null = null;
+  picks.forEach((pick, i) => {
+    pick.addEventListener('input', () => {
+      before ??= palette.code;
+      fade();
+      palette.preview(withColor(i, pick.value));
+    });
+    pick.addEventListener('change', () => {
+      choose(withColor(i, pick.value), before ?? undefined);
+      before = null;
+    });
+  });
+  hexes.forEach((field, i) => {
+    const value = () => /^#?([0-9a-f]{6})$/i.exec(field.value.trim())?.[1];
+    field.addEventListener('input', () => {
+      const hex = value();
+      if (!hex) return;
+      field.removeAttribute('aria-invalid');
+      hint.textContent = '';
+      const next = withColor(i, `#${hex}`);
+      if (next !== palette.code) choose(next);
+    });
+    field.addEventListener('change', () => {
+      if (value()) return draw();
+      field.setAttribute('aria-invalid', 'true');
+      hint.textContent = `“${field.value}” isn’t a color. Use six digits, like ${palette.read(palette.code)[theme()][i]}.`;
+    });
+  });
+
+  for (const button of all('[data-preset]'))
+    button.addEventListener('click', () => {
+      const next = palette.read(button.dataset.preset!);
+      next.tint = palette.read(palette.code).tint;
+      if (palette.write(next) !== palette.code) choose(palette.write(next));
+    });
+  for (const radio of all<HTMLInputElement>('[name=palette-theme]'))
+    radio.addEventListener('change', () => radio.value !== theme() && dispatchEvent(new Event('toggle-theme')));
+  find<HTMLInputElement>('[data-tint]').addEventListener('change', (event) => {
+    choose(palette.write({ ...palette.read(palette.code), tint: (event.target as HTMLInputElement).checked }));
+  });
+
+  /** A random palette, drawn again until every kind of text can be read in both themes. */
+  function shuffle() {
+    const between = (low: number, high: number) => low + Math.random() * (high - low);
+    const { hex, check, write, read } = palette;
+    for (let tries = 0; tries < 400; tries++) {
+      const accent = between(0, 360);
+      // The page shares the accent's hue, sits opposite it, or goes its own way.
+      const ground = accent + [0, 180, between(60, 300)][Math.floor(between(0, 3))];
+      const strength = Math.random() < 0.25 ? between(0.05, 0.13) : between(0, 0.025);
+      const paper = strength > 0.05 ? between(0.86, 0.93) : between(0.95, 0.995);
+      const night = between(0.15, 0.24);
+      const vivid = between(0.06, 0.2);
+      const light = [hex(paper, strength, ground), hex(between(0.16, 0.26), 0.03, ground), hex(between(0.36, 0.52), vivid, accent), hex(paper - 0.03, strength + 0.006, ground)];
+      const dark = [hex(night, Math.min(0.07, strength), ground), hex(0.94, 0.015, ground), hex(between(0.74, 0.86), vivid, accent), hex(night + 0.04, Math.min(0.075, strength + 0.005), ground)];
+      if ([light, dark].every((four) => Object.values(check(four)).every((value) => value >= 4.5))) return write({ light, dark, tint: read(palette.code).tint });
+    }
+    return palette.ORIGINAL;
+  }
+
+  async function give(text: string, done: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copy.hidden = true;
+      said.textContent = done;
+    } catch {
+      copy.value = text;
+      copy.hidden = false;
+      copy.focus();
+      copy.select();
+      said.textContent = 'This browser won’t copy for you. The text below is selected.';
+    }
+  }
+  const link = () => {
+    const url = new URL(location.href);
+    url.searchParams.set('palette', palette.code);
+    return url.href;
+  };
+  const actions: Record<string, () => void> = {
+    shuffle: () => choose(shuffle()),
+    undo: () => {
+      fade();
+      palette.undo();
+    },
+    reset: () => palette.code !== palette.ORIGINAL && choose(palette.ORIGINAL),
+    link: () => give(link(), 'Link copied. Opening it shows these colors.'),
+    colors: () => {
+      const { light, dark, tint } = palette.read(palette.code);
+      const lines = ([background, text, accent, panels]: string[]) => `  background ${background}\n  text ${text}\n  accent ${accent}\n  panels ${panels}`;
+      return give(`${nameOf(palette.code)}\nLight\n${lines(light)}\nDark\n${lines(dark)}\nHome tint ${tint ? 'on' : 'off'}`, 'Colors copied, light and dark.');
+    },
+  };
+  for (const button of all('[data-do]')) button.addEventListener('click', () => actions[button.dataset.do!]());
+
+  addEventListener('palette', draw);
+  new MutationObserver(draw).observe(root, { attributeFilter: ['data-theme'] });
+  draw();
+</script>
+
+<style>
+  .palette {
+    --ground: #1f1f1f;
+    --raise: #333333;
+    --line: #6b6b6b;
+    --ink: #f2f2f2;
+    --quiet: #bdbdbd;
+    position: fixed;
+    z-index: 5;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    color: var(--ink);
+    color-scheme: dark;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    view-transition-name: palette;
+  }
+
+  .palette ::selection {
+    background: #6b6b6b;
+    color: #ffffff;
+  }
+
+  .palette :global(:focus-visible) {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #1f1f1f;
+  }
+
+  .open {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--ground);
+  }
+
+  [data-open] .open {
+    display: none;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    width: 20rem;
+    max-height: calc(100dvh - 1.5rem);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--ground);
+  }
+
+  .panel[hidden],
+  .copy[hidden] {
+    display: none;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+  }
+
+  h2 {
+    min-width: 0;
+    font-size: 0.9375rem;
+  }
+
+  h2 span {
+    font-weight: 400;
+    color: var(--quiet);
+  }
+
+  button {
+    min-height: 2.25rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 8px;
+    background: var(--raise);
+  }
+
+  button:hover {
+    background: #474747;
+  }
+
+  button[aria-disabled='true'] {
+    color: #9a9a9a;
+    background: #292929;
+    cursor: default;
+  }
+
+  .scroll {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    grid-auto-rows: max-content;
+    padding: 0.25rem 1rem 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .presets button {
+    width: 100%;
+    padding: 0.1875rem;
+    background: none;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--quiet);
+  }
+
+  .presets button:is(:hover, [aria-pressed='true']) {
+    color: var(--ink);
+  }
+
+  .tile {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 0.25rem;
+    border-radius: 7px;
+    overflow: hidden;
+    outline: 1px solid var(--line);
+    text-align: left;
+  }
+
+  .presets [aria-pressed='true'] .tile {
+    outline: 2px solid #ffffff;
+    outline-offset: 1px;
+  }
+
+  .tile span {
+    display: grid;
+    gap: 3px;
+    padding: 0.25rem 0.25rem 0.3125rem;
+    font-weight: 600;
+  }
+
+  .tile i {
+    height: 0.375rem;
+    border-radius: 2px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .three {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .three button {
+    padding-inline: 0.25rem;
+  }
+
+  .themes {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .themes legend {
+    float: left;
+    margin-right: auto;
+    padding: 0;
+  }
+
+  .themes label {
+    position: relative;
+  }
+
+  .themes input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+
+  .themes span {
+    display: block;
+    padding: 0.4375rem 0.75rem;
+    border-radius: 8px;
+    color: var(--quiet);
+  }
+
+  .themes input:checked + span {
+    background: #f2f2f2;
+    color: #1f1f1f;
+  }
+
+  .themes input:focus-visible + span {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+
+  .fields {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  .field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.75rem 6rem;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .field input {
+    width: 100%;
+    height: 2.25rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #141414;
+    color: var(--ink);
+  }
+
+  [type='color'] {
+    padding: 3px;
+    cursor: pointer;
+  }
+
+  [type='color']::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  [type='color']::-webkit-color-swatch {
+    border: 0;
+    border-radius: 5px;
+  }
+
+  [data-hex] {
+    padding: 0 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.875rem;
+  }
+
+  [aria-invalid] {
+    border-color: #ffb4a3 !important;
+  }
+
+  .hint:empty,
+  .said:empty {
+    display: none;
+  }
+
+  .hint,
+  [data-low] dd {
+    color: #ffb4a3;
+  }
+
+  .contrast {
+    padding-top: 0.75rem;
+    border-top: 1px solid #474747;
+  }
+
+  .contrast p {
+    font-size: 0.8125rem;
+    color: var(--quiet);
+  }
+
+  .contrast dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    margin-top: 0.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.25rem;
+    cursor: pointer;
+  }
+
+  .switch input {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: #f2f2f2;
+  }
+
+  .copy {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #141414;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+  }
+
+  /* On a phone it is a sheet along the bottom, and the page keeps the larger half. */
+  @media (max-width: 40em) {
+    .palette[data-open] {
+      inset: auto 0 0;
+    }
+
+    .panel {
+      width: 100%;
+      max-height: 46dvh;
+      border-width: 1px 0 0;
+      border-radius: 14px 14px 0 0;
+    }
+
+    .presets {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 5.5rem;
+      margin-inline: -1rem;
+      padding: 0.25rem 1rem;
+      overflow-x: auto;
+      scroll-padding-inline: 1rem;
+    }
+
+    .scroll {
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    }
+
+    button,
+    .field input {
+      min-height: 2.75rem;
+    }
+
+    .themes span {
+      padding-block: 0.75rem;
+    }
+
+    /* Room to scroll the end of the page out from under the sheet. */
+    :global(body:has(.palette[data-open])) {
+      padding-bottom: 46dvh;
+    }
+  }
+
+  @media print {
+    .palette {
+      display: none;
+    }
+  }
+</style>

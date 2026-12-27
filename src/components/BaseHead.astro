@@ -3,6 +3,7 @@ import '@fontsource-variable/reddit-sans/wght.css';
 import '@fontsource-variable/reddit-sans/wght-italic.css';
 import '@fontsource-variable/reddit-mono/wght.css';
 import sansLatin from '@fontsource-variable/reddit-sans/files/reddit-sans-latin-wght-normal.woff2?url';
+import PaletteHead from './PaletteHead.astro';
 import { absoluteUrl, profile } from '../data/agent-profile';
 
 interface Props {
@@ -136,6 +137,8 @@ const personSchema = {
       });
     })();
   </script>
+
+  <PaletteHead />
 
   <!-- Browsers that support it prepare a page while the pointer rests on its link. -->
   <script is:inline type="speculationrules">

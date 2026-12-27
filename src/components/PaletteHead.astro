@@ -1,0 +1,64 @@
+---
+// Puts the chosen palette on the page before the first paint, and keeps it: in this browser between pages,
+// or from the address when a link carries one (?palette=…). The panel talks to it through window.palette.
+import { engine } from '../scripts/palette/engine.mjs';
+
+function start(rules: ReturnType<typeof engine>) {
+  const NAME = 'palette', PAST = 'palette-past';
+  const { ORIGINAL, parse, css } = rules;
+  const sheet = document.head.appendChild(document.createElement('style'));
+  const load = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+  const save = (key: string, value: string) => { try { localStorage.setItem(key, value); return true; } catch { return false; } };
+  const past = () => { try { const list = JSON.parse(load(PAST) ?? '[]'); return Array.isArray(list) ? list.filter((code) => parse(code)) : []; } catch { return []; } };
+
+  let code = parse(load(NAME)) ?? ORIGINAL;
+  let steps: string[] = past();
+  function show() {
+    sheet.textContent = css(code);
+    dispatchEvent(new Event('palette'));
+  }
+  /** Shows a palette and keeps it. `from` is the one undo goes back to, when that isn't the current one. */
+  function set(next: string, from: string | null = code) {
+    if (from && from !== next) save(PAST, JSON.stringify((steps = [...steps, from].slice(-40))));
+    code = next;
+    const kept = save(NAME, code);
+    show();
+    return kept;
+  }
+  function undo() {
+    const last = steps.pop();
+    if (!last) return;
+    save(PAST, JSON.stringify(steps));
+    set(last, null);
+  }
+  function again() {
+    code = parse(load(NAME)) ?? ORIGINAL;
+    steps = past();
+    show();
+  }
+
+  const address = new URL(location.href);
+  if (address.searchParams.has(NAME)) {
+    const kept = set(parse(address.searchParams.get(NAME)) ?? ORIGINAL);
+    address.searchParams.delete(NAME);
+    // Out of the address once it is kept, so a reload shows later changes and not the link again.
+    if (kept) history.replaceState(history.state, '', address);
+  } else show();
+
+  addEventListener('storage', (event) => event.key !== 'theme' && again());
+  addEventListener('pageshow', (event) => event.persisted && again());
+  document.addEventListener('prerenderingchange', again);
+  return {
+    ...rules, set, undo,
+    /** Shows a palette without keeping it, while a colour is being dragged. */
+    preview(next: string) { code = next; show(); },
+    get code() { return code; },
+    get steps() { return steps.length; },
+  };
+}
+export type Palette = ReturnType<typeof start>;
+
+const script = `window.palette=(${start})((${engine})())`;
+---
+
+<script is:inline set:html={script}></script>

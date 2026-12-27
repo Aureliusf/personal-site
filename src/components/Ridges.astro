@@ -148,7 +148,7 @@ const hours = Object.entries({
     right: calc((100% - 100vw) / 2);
     width: min(100vw, 110rem);
     height: 44rem;
-    background: radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--hour, var(--accent)) var(--much, 15%), transparent), transparent);
+    background: radial-gradient(farthest-side at 100% 50%, var(--wash, color-mix(in srgb, var(--hour, var(--accent)) var(--much, 15%), transparent)), transparent);
     pointer-events: none;
   }
 
