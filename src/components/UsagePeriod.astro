@@ -94,7 +94,7 @@ const stats = [
         <div class="pile">
           {families.flatMap(({ family, tokens }) =>
             Array.from({ length: Math.max(1, Math.round(tokens / block)) }, () => (
-              <i data-family={family} style={`--delay: ${i * (wide ? 45 : 14) + n++ * 7}ms`} />
+              <i data-family={family} style={`--delay: ${i * (wide ? 24 : 7) + n++ * 4}ms`} />
             )),
           )}
         </div>
@@ -159,12 +159,13 @@ const stats = [
 
   .hero strong {
     display: block;
-    font-size: min(8.5rem, 21vw);
-    font-weight: 700;
-    line-height: 0.9;
-    letter-spacing: -0.06em;
+    font-size: clamp(3.25rem, 2.5rem + 3.5vw, 5rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
     /* Lines the first digit up with the text below it. */
-    margin-left: -0.04em;
+    margin-left: -0.03em;
+    font-variant-numeric: tabular-nums;
   }
 
   .hero span {
@@ -263,6 +264,7 @@ const stats = [
 
   .pile i {
     aspect-ratio: 1;
+    border-radius: 1.5px;
     background: var(--family);
     animation: land 0.35s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) backwards;
   }
@@ -325,8 +327,9 @@ const stats = [
     display: none;
     min-width: 8.5rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-primary);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
     font-size: 0.8125rem;
     line-height: 1.6;
     pointer-events: none;
@@ -349,8 +352,20 @@ const stats = [
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    padding-left: 0.5rem;
-    border-left: 3px solid var(--family);
+  }
+
+  .tip [data-family]::before {
+    content: '';
+    align-self: center;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: -0.5rem;
+    border-radius: 2px;
+    background: var(--family);
+  }
+
+  .tip [data-family] span {
+    margin-left: auto;
   }
 
   .numbers {
@@ -443,8 +458,10 @@ const stats = [
   }
 
   .track {
-    height: 0.5rem;
-    margin-top: 0.25rem;
+    height: 6px;
+    margin-top: 0.375rem;
+    border-radius: 3px;
+    overflow: hidden;
     background: var(--bg-secondary);
   }
 
@@ -455,7 +472,7 @@ const stats = [
     height: 100%;
     background: var(--family);
     transform-origin: left;
-    animation: grow 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) backwards;
+    animation: grow 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) backwards;
   }
 
   .rest {
@@ -536,7 +553,6 @@ const stats = [
 
     .tip [data-family] {
       gap: 0.375rem;
-      padding-left: 0.25rem;
     }
 
     .day.middle,

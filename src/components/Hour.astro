@@ -1,0 +1,9 @@
+---
+// Marks the page with the time of day in Miami, as data-moment on the root, before anything is painted.
+import { miamiClock, momentOf, sunAt } from '../scripts/boats/sun.mjs';
+
+const script = `(function(){${[miamiClock, momentOf, sunAt].join(';')}
+var c=miamiClock(new Date()),s=sunAt(c.minutes,c.day,c.offset);document.documentElement.dataset.moment=momentOf(s.alt,s.rising)})()`.replace(/\/\*\*.*?\*\//gs, '');
+---
+
+<script is:inline set:html={script}></script>

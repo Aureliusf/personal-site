@@ -1,0 +1,192 @@
+---
+// The four lines between the code and the sections. Each comes in from the right edge of the window
+// along a skyline (src/data/ridges.json, highest first), turns down on the left and carries on as a
+// strand in the margin. Behind them lies a little light in the colour of the hour. Decoration only.
+import Hour from './Hour.astro';
+import { lookAt } from '../scripts/boats/palette';
+import ridges from '../data/ridges.json';
+
+const HIGH = Math.ceil(Math.max(...ridges.flat().map(([, y]) => y)) + 2);
+const paths = ridges.map((line) => `M${line.map(([x, y]) => `${x} ${+(HIGH - y).toFixed(1)}`).join('L')}`);
+
+// Where each line leaves its skyline to turn down, as a share of the window from the left. `span` is how
+// many windows wide the drawing is, so a phone gets the mountains and not all of the coast. The CSS below
+// says which column and place in the margin each one lands on.
+const layouts = [
+  { name: 'phone', span: 1.9, from: [0.26, 0.26, 0.26, 0.26] },
+  { name: 'one', span: 1, from: [0.25, 0.25, 0.25, 0.25] },
+  { name: 'two', span: 1, from: [0.16, 0.16, 0.56, 0.56] },
+  { name: 'three', span: 1, from: [0.12, 0.42, 0.73, 0.73] },
+];
+/** Height of a line, 0 to 1, at a place along it, 0 to 1000. */
+const height = (k: number, x: number) => {
+  const line = ridges[k], i = Math.max(1, line.findIndex((p) => p[0] >= x)), [a, b] = [line[i - 1], line[i]];
+  return (a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])) / HIGH;
+};
+/** The turn meets the skyline flat, so it leaves at the flattest spot near the place asked for. */
+const leave = (k: number, wanted: number, span: number) => {
+  let best = { from: wanted, y: 0 }, least = Infinity;
+  for (let from = wanted - 0.05; from <= wanted + 0.05; from += 0.002) {
+    const x = 1000 * (1 - (1 - from) / span), y = height(k, x);
+    const slope = Math.max(...[-14, -7, 7, 14].map((d) => Math.abs(height(k, x + d) - y))) + 0.05 * Math.abs(from - wanted);
+    if (slope < least) [least, best] = [slope, { from, y }];
+  }
+  return best;
+};
+const places = (k: number) => layouts.map(({ name, span, from }) => {
+  const { from: at, y } = leave(k, from[k], span);
+  return `--${name}:${at.toFixed(3)};--${name}-y:${y.toFixed(4)}`;
+}).join(';');
+
+// A colour of the sky for each time of day, and how much of it reaches a light page and a dark one.
+const hex = (rgb: number[]) => `#${rgb.map((v) => Math.round(255 * v ** (1 / 2.2)).toString(16).padStart(2, '0')).join('')}`;
+const hours = Object.entries({
+  dawn: [lookAt(1.5, true).horizon, 27, 11],
+  morning: [lookAt(16, true).mid, 12, 20],
+  noon: [lookAt(40, true).mid, 12, 22],
+  golden: [lookAt(4.5, false).horizon, 24, 11],
+  dusk: [lookAt(-1.5, false).haze, 13, 18],
+  night: [lookAt(-20, false).horizon, 10, 42],
+} as const).map(([moment, [colour, light, dark]]) => `[data-moment=${moment}]{--hour:${hex([...colour])};--much:${light}%}[data-moment=${moment}][data-theme=dark]{--much:${dark}%}`).join('');
+---
+
+<Hour />
+<style is:inline set:html={hours}></style>
+{paths.map((d, k) => (
+  <span class="sweep" aria-hidden="true" style={places(k)}>
+    <svg class="turn" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100C0 45 24 0 100 0" /></svg>
+    <svg class="ridge" viewBox={`0 0 1000 ${HIGH}`} preserveAspectRatio="none"><path d={d} /><path class="bead" d="M0 0h0.001" style={`offset-path:path("${d}")`} /></svg>
+  </span>
+))}
+<span class="wash" aria-hidden="true"></span>
+
+<style>
+  .sweep {
+    --from: var(--one);
+    --y: var(--one-y);
+    --span: 1;
+    position: absolute;
+    top: calc(-1 * var(--drop) + 1rem);
+    bottom: calc(100% + 2rem);
+    left: calc(var(--col, 0) * (100% + var(--aisle, 0rem)) / var(--cols) - var(--near) - var(--at) * var(--step) + 0.3px);
+    right: calc((100% - 100vw) / 2);
+    pointer-events: none;
+    mask-image: linear-gradient(to left, transparent, #000 min(30vw, 60%));
+  }
+
+  /* Outer places in the margin belong to higher lines, so no two ever cross. */
+  .sweep:nth-of-type(1) { --at: 4; }
+  .sweep:nth-of-type(2) { --at: 3; }
+  .sweep:nth-of-type(3) { --at: 2; }
+  .sweep:nth-of-type(4) { --at: 1; }
+
+  /* Both drawings fill the same height, so where they meet they round to the same pixel. */
+  svg {
+    position: absolute;
+    bottom: 0;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: var(--thread);
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+  }
+
+  .turn {
+    left: 0;
+    width: calc(100% - (1 - var(--from)) * 100vw);
+  }
+
+  .turn path {
+    transform: scaleY(var(--y));
+    transform-origin: 0 100px;
+  }
+
+  .ridge {
+    right: 0;
+    width: calc(var(--span) * 100vw);
+    clip-path: inset(-1rem 0 -1rem calc(100% - (1 - var(--from)) * 100vw));
+  }
+
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .bead {
+    offset-rotate: 0deg;
+    offset-distance: var(--rest);
+    stroke: var(--accent);
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+
+  .sweep:nth-of-type(1) { --rest: 72%; }
+  .sweep:nth-of-type(2) { --rest: 56%; }
+  .sweep:nth-of-type(3) { --rest: 84%; }
+  .sweep:nth-of-type(4) { --rest: 64%; }
+
+  /* The dots follow their lines toward the margin as the page scrolls. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .bead {
+        animation: along linear both;
+        animation-timeline: view();
+      }
+    }
+  }
+
+  @keyframes along {
+    from { offset-distance: calc(var(--rest) + 14%); }
+    to { offset-distance: calc(var(--rest) - 30%); }
+  }
+
+  /* A little light where the lines come in. */
+  .wash {
+    position: absolute;
+    z-index: -1;
+    top: calc(-1 * var(--drop) - 14rem);
+    right: calc((100% - 100vw) / 2);
+    width: min(100vw, 110rem);
+    height: 44rem;
+    background: radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--hour, var(--accent)) var(--much, 15%), transparent), transparent);
+    pointer-events: none;
+  }
+
+  @media (max-width: 40em) {
+    .sweep {
+      --from: var(--phone);
+      --y: var(--phone-y);
+      --span: 1.9;
+    }
+  }
+
+  @media (min-width: 150em) {
+    .sweep {
+      --from: var(--two);
+      --y: var(--two-y);
+    }
+
+    .sweep:nth-of-type(1) { --at: 2; }
+    .sweep:nth-of-type(2) { --at: 1; }
+    .sweep:nth-of-type(3) { --at: 2; --col: 1; }
+    .sweep:nth-of-type(4) { --at: 1; --col: 1; }
+  }
+
+  @media (min-width: 200em) {
+    .sweep {
+      --from: var(--three);
+      --y: var(--three-y);
+    }
+
+    .sweep:nth-of-type(1) { --at: 1; }
+    .sweep:nth-of-type(2) { --col: 1; }
+    .sweep:nth-of-type(3) { --col: 2; }
+    .sweep:nth-of-type(4) { --col: 2; }
+  }
+
+  @media print {
+    .wash {
+      display: none;
+    }
+  }
+</style>

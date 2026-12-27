@@ -70,9 +70,6 @@ graph TD
     C -->|Nginx/Proxy| D[VPS Port 7575]
     D -->|SSH Tunnel| E[Local Machine]
     E -->|Local Port| F[Service Container]
-    
-    style E fill:#f9f,stroke:#333
-    style F fill:#f9f,stroke:#333
 ```
 
 The SSH tunnel creates an encrypted connection from your local machine to the VPS. Traffic flows: Internet → VPS → SSH tunnel → Local service.

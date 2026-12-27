@@ -1,0 +1,319 @@
+---
+import { getCollection } from 'astro:content';
+import { profile } from '../data/agent-profile';
+import Icon from './Icon.astro';
+
+const posts = (await getCollection('posts')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const { github, linkedin } = profile.links;
+const groups = [
+  {
+    name: 'Pages',
+    items: [
+      { label: 'Home', href: '/' },
+      { label: 'Projects', href: '/projects' },
+      { label: 'Writing', href: '/archives' },
+      { label: 'How I work with AI', href: '/how-i-work' },
+      { label: 'AI usage', href: '/ai' },
+      { label: 'About', href: '/about' },
+      { label: 'Resume', href: '/resume.pdf', hint: 'PDF' },
+    ],
+  },
+  {
+    name: 'Actions',
+    items: [
+      { label: 'Copy email address', action: 'copy-email', hint: profile.email },
+      { label: 'Switch between light and dark', action: 'toggle-theme' },
+      { label: 'GitHub', href: github, hint: 'github.com' },
+      { label: 'LinkedIn', href: linkedin, hint: 'linkedin.com' },
+    ],
+  },
+  { name: 'Posts', items: posts.map(({ id, data }) => ({ label: data.title, href: `/posts/${id}`, hint: String(data.date.getUTCFullYear()) })) },
+] as { name: string; items: { label: string; href?: string; action?: string; hint?: string }[] }[];
+---
+
+<dialog class="command" aria-label="Command menu">
+  <div class="field">
+    <Icon name="search" />
+    <input type="text" role="combobox" aria-expanded="true" aria-controls="command-list" aria-autocomplete="list" aria-label="Search pages, posts and actions" placeholder="Search or jump to" autocomplete="off" spellcheck="false" />
+    <button type="button" data-close>Close</button>
+  </div>
+  <div class="list" id="command-list" role="listbox" aria-label="Results">
+    <span class="mark" aria-hidden="true"></span>
+    {groups.map(({ name, items }) => (
+      <div role="group" aria-label={name}>
+        <p class="group" aria-hidden="true">{name}</p>
+        {items.map(({ label, href, action, hint }) =>
+          href ? (
+            <a class="item" role="option" aria-selected="false" tabindex="-1" href={href}><span>{label}</span>{hint && <small>{hint}</small>}</a>
+          ) : (
+            <button class="item" role="option" aria-selected="false" tabindex="-1" type="button" data-action={action}><span>{label}</span>{hint && <small>{hint}</small>}</button>
+          ),
+        )}
+      </div>
+    ))}
+    <p class="none" role="status" hidden>Nothing matches. Try “nix”, “resume” or “dark”.</p>
+  </div>
+</dialog>
+
+<script>
+  import { SNAP, Spring } from '../scripts/spring';
+
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.command')!;
+  const input = dialog.querySelector('input')!;
+  const list = dialog.querySelector<HTMLElement>('.list')!;
+  const mark = dialog.querySelector<HTMLElement>('.mark')!;
+  const none = dialog.querySelector<HTMLElement>('.none')!;
+  const items = [...dialog.querySelectorAll<HTMLElement>('.item')];
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  let active: HTMLElement | undefined;
+
+  items.forEach((item, i) => (item.id = `command-${i}`));
+  document.querySelector('[data-command] kbd')!.textContent = mac ? '⌘K' : 'Ctrl K';
+
+  const top = new Spring(0, (y) => (mark.style.transform = `translateY(${y}px)`), SNAP);
+  const height = new Spring(0, (h) => (mark.style.height = `${h}px`), SNAP);
+  // The list grows and shrinks to what matches. The menu hangs from its top edge, so only the bottom moves.
+  const size = new Spring(0, (h) => {
+    list.style.height = `${h}px`;
+    list.style.overflowY = 'hidden';
+  }, SNAP);
+  function fit(from: number) {
+    list.style.height = list.style.overflowY = '';
+    const to = list.offsetHeight;
+    if (!from || from === to) return;
+    size.jump(from);
+    size.to(to, () => (list.style.height = list.style.overflowY = ''));
+  }
+  const visible = () => items.filter((item) => !item.hidden);
+
+  function select(item: HTMLElement | undefined, { jump = false, scroll = true } = {}) {
+    active?.setAttribute('aria-selected', 'false');
+    active = item;
+    mark.hidden = !item;
+    if (!item) return input.removeAttribute('aria-activedescendant');
+    item.setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', item.id);
+    top[jump ? 'jump' : 'to'](item.offsetTop);
+    height[jump ? 'jump' : 'to'](item.offsetHeight);
+    if (scroll) item.scrollIntoView({ block: 'nearest' });
+  }
+
+  function filter({ jump = false } = {}) {
+    const from = jump ? 0 : list.offsetHeight;
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    for (const item of items) {
+      const text = `${item.textContent} ${item.getAttribute('href') ?? ''}`.toLowerCase();
+      item.hidden = !words.every((word) => text.includes(word));
+    }
+    for (const group of dialog.querySelectorAll<HTMLElement>('[role=group]')) group.hidden = !group.querySelector('.item:not([hidden])');
+    none.hidden = visible().length > 0;
+    list.scrollTop = 0;
+    select(visible()[0], { jump: true });
+    fit(from);
+  }
+
+  function open() {
+    if (dialog.open) return dialog.close();
+    input.value = '';
+    dialog.showModal();
+    filter({ jump: true });
+  }
+
+  addEventListener('keydown', (event) => {
+    const typing = (event.target as Element).closest?.('input, textarea, [contenteditable]');
+    if (((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') || (event.key === '/' && !typing)) {
+      event.preventDefault();
+      open();
+    }
+  });
+  document.querySelector('[data-command]')!.addEventListener('click', open);
+  dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
+  addEventListener('pagehide', () => dialog.close());
+
+  input.addEventListener('input', () => filter());
+  input.addEventListener('keydown', (event) => {
+    const shown = visible();
+    const at = active ? shown.indexOf(active) : -1;
+    const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: shown.length - 1 }[event.key];
+    if (next !== undefined && shown.length) {
+      event.preventDefault();
+      select(shown[(next + shown.length) % shown.length]);
+    } else if (event.key === 'Enter' && active) {
+      event.preventDefault();
+      active.click();
+    }
+  });
+  list.addEventListener('pointermove', (event) => {
+    const item = (event.target as Element).closest<HTMLElement>('.item');
+    if (item && item !== active) select(item, { scroll: false });
+  });
+  list.addEventListener('click', async (event) => {
+    const item = (event.target as Element).closest<HTMLElement>('.item');
+    if (item?.dataset.action === 'toggle-theme') {
+      dialog.close();
+      dispatchEvent(new Event('toggle-theme'));
+    } else if (item?.dataset.action === 'copy-email') {
+      const hint = item.querySelector('small')!;
+      const email = hint.textContent!;
+      try {
+        await navigator.clipboard.writeText(email);
+        hint.textContent = 'Copied';
+      } catch {
+        location.href = `mailto:${email}`;
+      }
+      setTimeout(() => {
+        hint.textContent = email;
+        dialog.close();
+      }, 700);
+    }
+  });
+</script>
+
+<style>
+  .command {
+    width: min(100vw - 2rem, 35rem);
+    max-height: none;
+    margin: min(16vh, 9rem) auto auto;
+    padding: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow);
+  }
+
+  /* Transitions, so closing it while it opens turns it around. */
+  .command,
+  .command::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.12s ease-out,
+      transform var(--snap),
+      display 0.12s allow-discrete,
+      overlay 0.12s allow-discrete;
+  }
+
+  .command {
+    transform: translateY(-6px) scale(0.985);
+    transform-origin: 50% 0;
+  }
+
+  .command[open],
+  .command[open]::backdrop {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    .command[open] {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.985);
+    }
+
+    .command[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .command::backdrop {
+    background: rgb(12 20 28 / 0.28);
+  }
+
+  :global([data-theme='dark']) .command::backdrop {
+    background: rgb(0 0 0 / 0.55);
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 0.875rem 0 1.25rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 3.5rem;
+    background: none;
+    color: var(--text-primary);
+    font-size: 1.0625rem;
+    outline: none;
+  }
+
+  input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  [data-close] {
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+  }
+
+  [data-close]:hover {
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+  }
+
+  .list {
+    position: relative;
+    max-height: min(26rem, 56vh);
+    padding: 0.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 2.25rem 0.5rem;
+  }
+
+  .mark {
+    position: absolute;
+    top: 0;
+    left: 0.5rem;
+    right: 0.5rem;
+    border-radius: 9px;
+    background: var(--bg-tertiary);
+  }
+
+  .group {
+    padding: 0.75rem 0.75rem 0.25rem;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+
+  .item {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1.5rem;
+    width: 100%;
+    padding: 0.4375rem 0.75rem;
+    font-size: 0.9875rem;
+    text-align: left;
+  }
+
+  .item[hidden] {
+    display: none;
+  }
+
+  .item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .item small {
+    flex: none;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .none {
+    padding: 1.5rem 0.75rem;
+    color: var(--text-secondary);
+  }
+</style>

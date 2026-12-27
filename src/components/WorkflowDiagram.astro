@@ -132,11 +132,17 @@ const trails = [
 </div>
 
 <style>
+  /* The diagram is drawn for the room it gets here, not for the window, so it always fits. */
+  .workflow {
+    container-type: inline-size;
+    max-width: var(--diagram, 80rem);
+  }
+
   .key {
     display: flex;
     flex-wrap: wrap;
     gap: 1rem;
-    font-size: 0.8125rem;
+    font-size: 0.8375rem;
     color: var(--text-secondary);
   }
 
@@ -155,7 +161,7 @@ const trails = [
   }
 
   .key .key-me::before {
-    background: var(--accent);
+    background: var(--text-primary);
   }
 
   .key .key-back::before {
@@ -167,6 +173,7 @@ const trails = [
     display: flex;
     gap: 1rem;
     padding: 0.875rem 1rem;
+    border-radius: 10px;
     background: var(--bg-tertiary);
     animation: land 0.4s cubic-bezier(0.16, 1, 0.3, 1) var(--delay) backwards;
   }
@@ -184,7 +191,7 @@ const trails = [
 
   .tile p {
     margin-top: 0.125rem;
-    font-size: 0.8125rem;
+    font-size: 0.8375rem;
     line-height: 1.4;
     color: var(--text-secondary);
   }
@@ -192,9 +199,9 @@ const trails = [
   .num {
     width: 1.75rem;
     font-size: 2.5rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
-    letter-spacing: -0.06em;
+    letter-spacing: -0.04em;
   }
 
   .tile + .tile {
@@ -202,7 +209,7 @@ const trails = [
   }
 
   .me .tile {
-    background: var(--accent);
+    background: var(--text-primary);
   }
 
   .me .tile :is(h2, p, .num) {
@@ -221,7 +228,7 @@ const trails = [
     }
   }
 
-  @media (max-width: 68.99em) {
+  @container not (min-width: 57.59rem) {
     ol {
       margin-top: 1rem;
       max-width: 36rem;
@@ -244,7 +251,7 @@ const trails = [
 
     .note {
       padding: 0.5rem 0 0 3.75rem;
-      font-size: 0.8125rem;
+      font-size: 0.8375rem;
       color: var(--accent-amber);
     }
 
@@ -270,8 +277,9 @@ const trails = [
     }
   }
 
-  /* Wide: the page column reaches its full 1024px. */
-  @media (min-width: 69em) {
+  /* Wide: five columns on a 64rem grid. Each scale below starts where 64rem times that scale fits;
+     the hundredth less is for widths that land exactly on it and round down. */
+  @container (min-width: 57.59rem) {
     .chart {
       position: relative;
       width: 64rem;
@@ -363,11 +371,47 @@ const trails = [
     }
 
     .labels {
-      font-size: 13px;
+      font-size: 13.4px;
     }
 
     .trails :is(rect, path) {
       animation: appear 0.15s linear var(--delay) backwards;
+    }
+  }
+
+  @container (min-width: 57.59rem) {
+    .chart {
+      zoom: 0.9;
+    }
+  }
+
+  @container (min-width: 63.99rem) {
+    .chart {
+      zoom: 1;
+    }
+  }
+
+  @container (min-width: 71.99rem) {
+    .chart {
+      zoom: 1.125;
+    }
+  }
+
+  @container (min-width: 79.99rem) {
+    .chart {
+      zoom: 1.25;
+    }
+  }
+
+  @container (min-width: 102.39rem) {
+    .chart {
+      zoom: 1.6;
+    }
+  }
+
+  @container (min-width: 127.99rem) {
+    .chart {
+      zoom: 2;
     }
   }
 

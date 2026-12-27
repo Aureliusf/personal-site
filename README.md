@@ -70,3 +70,14 @@ LiteLLM key used by a machine that already has a `t3` source, or its tokens coun
 
 Add `--publish` to commit the file straight to `main` on GitHub instead, which
 deploys the site. The file must already exist there.
+
+## The boats and the skyline
+
+About shows a small live scene, decoration only. `src/scripts/boats/` holds the sun position, the colours by height of
+the sun, the boats, the shader and the loop that runs it. It loads on About alone, after the page. The two textures in
+`static/boats/` are half-size copies of baked ones; the scripts that baked them are on the Asturias branch.
+
+- `node scripts/boats/stills.mjs` renders the stills shown before the scene loads and without it. It needs Chromium and
+  `puppeteer-core`, see the top of the file. Run it after changing the scene.
+- `node scripts/boats/ridge.mjs` traces the skyline of the same coast into `src/data/ridges.json`, which draws the four
+  lines on the home page.

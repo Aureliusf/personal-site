@@ -1,10 +1,8 @@
 ---
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
-import '@fontsource/jetbrains-mono/400.css';
-import '@fontsource/jetbrains-mono/500.css';
-import interRegular from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
+import '@fontsource-variable/reddit-sans/wght.css';
+import '@fontsource-variable/reddit-sans/wght-italic.css';
+import '@fontsource-variable/reddit-mono/wght.css';
+import sansLatin from '@fontsource-variable/reddit-sans/files/reddit-sans-latin-wght-normal.woff2?url';
 import { absoluteUrl, profile } from '../data/agent-profile';
 
 interface Props {
@@ -17,14 +15,14 @@ interface Props {
 const { title, description = profile.summary, type = 'website', publishedTime } = Astro.props;
 const canonicalUrl = new URL(Astro.url.pathname, profile.siteUrl).toString();
 const ogImage = absoluteUrl('/images/og.png');
-const ogImageAlt = `${profile.name}, AI and Operations Engineer, aurelioflorez.com`;
+const ogImageAlt = `${profile.name}, software engineer in Miami. I build infrastructure, tools and evals for AI agents.`;
 const personSchema = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: profile.name,
   url: profile.siteUrl,
   email: `mailto:${profile.email}`,
-  jobTitle: 'AI and Operations Engineer',
+  jobTitle: 'Software Engineer',
   description: profile.summary,
   homeLocation: {
     '@type': 'Place',
@@ -68,11 +66,91 @@ const personSchema = {
   <link rel="alternate" type="application/json" title="Structured agent profile" href="/.well-known/agent-profile.json" />
   <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
   
-  <!-- Preload critical fonts -->
-  <link rel="preload" href={interRegular} as="font" type="font/woff2" crossorigin />
-  
-  <!-- Theme initialization script - inlined and minimal -->
+  <link rel="preload" href={sansLatin} as="font" type="font/woff2" crossorigin />
+  <!-- Hold the first frame until the whole page is parsed, so shared elements exist when a transition starts. -->
+  <link rel="expect" href="#end" blocking="render" />
+
   <script is:inline>
-    (function(){var m=window.matchMedia('(prefers-color-scheme: dark)');function a(){var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',t==='dark'||(!t&&m.matches)?'dark':'light')}a();m.addEventListener('change',a)})();
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('js');
+      var system = matchMedia('(prefers-color-scheme: dark)');
+      function theme() {
+        var saved;
+        try { saved = localStorage.getItem('theme'); } catch (e) {}
+        root.dataset.theme = saved || (system.matches ? 'dark' : 'light');
+      }
+      theme();
+      system.addEventListener('change', theme);
+      addEventListener('storage', theme);
+      document.addEventListener('prerenderingchange', theme);
+
+      // Between a list and a post, the row's title becomes the post's heading and the picture
+      // beside the list becomes its cover. Works in both directions.
+      function find(url) {
+        var path = url && new URL(url).pathname.replace(/\/$/, '');
+        return path && path.indexOf('/posts/') === 0 && document.querySelector('.post-row[href="' + path + '"]');
+      }
+      function name(selector, value) {
+        var element = typeof selector === 'string' ? document.querySelector(selector) : selector;
+        if (element) element.style.viewTransitionName = value;
+      }
+      function pair(row, place) {
+        var card = row.closest('[data-posts]').querySelector('.card');
+        if (card.dataset.post !== row.pathname) {
+          card.replaceChildren(row.querySelector('template').content.cloneNode(true));
+          card.dataset.post = row.pathname;
+        }
+        if (place && card.offsetParent) {
+          var side = card.parentElement;
+          var box = row.getBoundingClientRect();
+          var y = box.top + box.height / 2 - side.getBoundingClientRect().top - card.offsetTop - card.offsetHeight / 2;
+          card.dataset.y = Math.max(0, Math.min(side.offsetHeight - card.offsetTop - card.offsetHeight, y));
+          card.style.transform = 'translateY(' + card.dataset.y + 'px)';
+        }
+        name('.post-title', 'none');
+        name('.cover', 'none');
+        name(row.querySelector('.title'), 'post-title');
+        name(card, 'post-art');
+      }
+      function reset() {
+        ['.post-title', '.cover'].forEach(function (own) { name(own, ''); });
+        document.querySelectorAll('.post-row .title, [data-posts] .card').forEach(function (element) { name(element, ''); });
+      }
+      addEventListener('pageswap', function (event) {
+        var row = event.viewTransition && event.activation && event.activation.entry && find(event.activation.entry.url);
+        if (row) pair(row);
+      });
+      addEventListener('pagereveal', function (event) {
+        var from = window.navigation && navigation.activation && navigation.activation.from;
+        // On a post, its own heading and cover are the ones that receive.
+        var row = event.viewTransition && from && !document.querySelector('.post-title') && find(from.url);
+        if (!row) return;
+        pair(row, true);
+        event.viewTransition.finished.then(reset, reset);
+      });
+      addEventListener('pageshow', function (event) {
+        if (!event.persisted) return;
+        reset();
+        theme();
+      });
+    })();
+  </script>
+
+  <!-- Browsers that support it prepare a page while the pointer rests on its link. -->
+  <script is:inline type="speculationrules">
+    {
+      "prerender": [
+        {
+          "where": {
+            "and": [
+              { "href_matches": "/*" },
+              { "not": { "href_matches": ["/p/*", "/*.*", "/images/*"] } }
+            ]
+          },
+          "eagerness": "moderate"
+        }
+      ]
+    }
   </script>
 </head>
