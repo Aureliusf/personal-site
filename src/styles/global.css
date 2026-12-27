@@ -53,6 +53,12 @@
   --accent-emerald: var(--accent);
   --accent-amber: #b0411c;
   --shadow: 0 1px 2px rgb(20 40 60 / 0.06), 0 12px 32px -8px rgb(20 40 60 / 0.18);
+  --raised: 0 1px 2px rgb(20 40 60 / 0.14);
+  --scrim: rgb(12 20 28 / 0.28);
+  /* Charts with more than one series: ink, then these. */
+  --chart-warm: #c4532a;
+  --chart-cool: #0086ab;
+  --chart-rest: #97a3ae;
 
   --sans: 'Reddit Sans Variable', system-ui, sans-serif;
   --mono: 'Reddit Mono Variable', ui-monospace, monospace;
@@ -72,7 +78,7 @@
   --astro-code-token-string: #1d6b3f;
   --astro-code-token-string-expression: #1d6b3f;
   --astro-code-token-comment: var(--text-muted);
-  --astro-code-token-keyword: #006c8a;
+  --astro-code-token-keyword: var(--accent);
   --astro-code-token-parameter: var(--text-primary);
   --astro-code-token-function: #234fa8;
   --astro-code-token-punctuation: var(--text-secondary);
@@ -96,11 +102,14 @@
   --accent-soft: #15353f;
   --accent-amber: #ff9b78;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --scrim: rgb(0 0 0 / 0.55);
+  --chart-warm: var(--accent-amber);
+  --chart-cool: #4fb4d1;
+  --chart-rest: #5d6a77;
 
   --astro-code-token-constant: #ffb27a;
   --astro-code-token-string: #93d6a8;
   --astro-code-token-string-expression: #93d6a8;
-  --astro-code-token-keyword: #72cbe4;
   --astro-code-token-function: #a5c3ff;
 }
 
