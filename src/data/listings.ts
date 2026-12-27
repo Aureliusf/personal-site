@@ -27,6 +27,8 @@ export interface Listing {
   repo: string;
   file: string;
   url: string;
+  /** The post about it, linked before the source. */
+  post?: string;
   /** Spaces per level of indentation in the source. */
   unit: number;
   /** null marks lines left out. */
@@ -35,6 +37,63 @@ export interface Listing {
 }
 
 export const listings: readonly Listing[] = [
+  {
+    id: 'cua',
+    name: 'Cua',
+    title: 'Don’t take a screenshot to measure a window',
+    hint: 'Cua merged this in their own PR. Pick a window, and the shaded line decides it.',
+    language: 'Rust',
+    repo: 'my PR to Cua',
+    file: 'platform-macos/src/capture.rs',
+    url: 'https://github.com/Aureliusf/cua/blob/899cb0d0eaec6354857d49287b9f38a36b66cf14/libs/cua-driver/rust/crates/platform-macos/src/capture.rs#L1707-L1753',
+    post: '/posts/cua-window-size/',
+    unit: 4,
+    lines: [
+      [1707, "let certain = crate::input::skylight::query_window_parent(window.window_id) == Some(None)"],
+      null,
+      [1709, "    && !crate::windows::is_open_save_panel(window)"],
+      null,
+      [1712, "certain.then_some(size)"],
+      null,
+      [1732, "let (index, _) = select_display_crop("],
+      null,
+      [1738, ")?;"],
+      null,
+      [1747, "let scale = f64::from(known_scale(displays[index].display_id)?);"],
+      [1748, "if scale != 1.0 && scale != 2.0 {"],
+      [1749, "    return None;"],
+      [1750, "}"],
+      [1751, "let width = rounded_pixel_dim(bounds.width * scale, \"width\").ok()?;"],
+      [1752, "let height = rounded_pixel_dim(bounds.height * scale, \"height\").ok()?;"],
+      [1753, "Some(((width, height), scale))"],
+    ],
+    cases: [
+      {
+        id: 'ordinary',
+        name: 'Ordinary window',
+        runs: [1732, 1738, 1747, 1748, 1751, 1752, 1753, 1707, 1709, 1712],
+        decides: 1712,
+        say: 'Bounds times the display’s scale gives its size. My median click went from 47.8 ms to 21.0 ms.',
+        test: 'computed_frame_uses_the_scale_of_the_display_holding_the_window',
+      },
+      {
+        id: 'across',
+        name: 'Across two displays',
+        runs: [1732, 1738],
+        decides: 1732,
+        say: 'No single display holds the whole window, so Cua takes the screenshot.',
+        test: 'windows_whose_capture_size_is_uncertain_are_left_to_the_capture',
+      },
+      {
+        id: 'dialog',
+        name: 'Open dialog',
+        runs: [1732, 1738, 1747, 1748, 1751, 1752, 1753, 1707, 1709, 1712],
+        decides: 1709,
+        say: 'A capture of a dialog may not match its bounds, so Cua takes the screenshot.',
+        test: 'a_window_the_panel_service_shadows_is_an_open_save_panel',
+      },
+    ],
+  },
   {
     id: 'agents',
     name: 'Agent tracing',

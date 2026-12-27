@@ -23,8 +23,8 @@ const formattedDate = date.toLocaleDateString('en-US', {
   timeZone: 'UTC',
 });
 
-// Prose only: nobody reads a config file at 230 words a minute.
-const words = body.replace(/^\s*(`{3,})[\s\S]*?^\s*`{3,}.*$/gm, '').split(/\s+/).length;
+// Prose only: nobody reads a config file or a stylesheet at 230 words a minute.
+const words = body.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/^\s*(`{3,})[\s\S]*?^\s*`{3,}.*$/gm, '').split(/\s+/).length;
 const minutes = Math.max(1, Math.round(words / 230));
 const contents = headings
   .filter(({ depth }) => depth === 2 || depth === 3)

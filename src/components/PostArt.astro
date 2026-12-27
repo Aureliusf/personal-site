@@ -38,6 +38,23 @@ const image = images[slug];
   </svg>
 )}
 
+{/* The same window measured twice: what macOS reports, and what Cua needs on a 2x display. */}
+{slug === 'cua-window-size' && (
+  <svg class="art" viewBox="0 0 640 360" aria-hidden="true">
+    <text x="320" y="50" text-anchor="middle">1,000 points</text>
+    <path class="s1" d="M150 60v20M490 60v20M150 70H490" />
+    <rect class="fs" x="150" y="98" width="340" height="164" rx="12" stroke="var(--border-strong)" stroke-width="2" />
+    <path class="s1" d="M150 128H490" />
+    {[170, 188, 206].map((x) => <circle class="f2" cx={x} cy="113" r="5" />)}
+    <rect class="f1" x="262" y="178" width="116" height="36" rx="8" />
+    <circle class="sa" cx="320" cy="196" r="26" />
+    <circle class="fa" cx="320" cy="196" r="7" />
+    <path class="sa" d="M150 280v20M490 280v20M150 290H490" />
+    <path class="sa" d="M320 283v14" />
+    <text class="ink" x="320" y="330" text-anchor="middle">2,000 pixels</text>
+  </svg>
+)}
+
 {/* Ranks 3 to 6 after 1. e4 e5 2. f4, the King's Gambit. */}
 {slug === 'prompt-chess' && (
   <svg class="art" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
