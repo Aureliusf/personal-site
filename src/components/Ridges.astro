@@ -8,6 +8,7 @@
 import Hour from './Hour.astro';
 import chart from '../data/strip.json';
 import { lookAt } from '../scripts/boats/palette';
+import { style as afloat } from '../scripts/harbour/kinds.mjs';
 import { spot } from '../scripts/sail.mjs';
 import { cells, keepAfloat } from '../../scripts/chart/cells.mjs';
 
@@ -68,7 +69,7 @@ const hours = Object.entries({
 ---
 
 <Hour />
-<style is:inline set:html={hours + stand}></style>
+<style is:inline set:html={hours + stand + afloat}></style>
 <span class="chart" aria-hidden="true">
   <svg class="place" viewBox={`0 0 100 ${HIGH}`}>
     <path class="land" d={path(chart.land, 3, true)} />
@@ -89,55 +90,72 @@ const hours = Object.entries({
 
 <script>
   import { current, unpack, FASTER } from '../scripts/current.mjs';
-  import { beat, dissolve, survey } from '../scripts/page.mjs';
+  import { beat, dissolve, share, survey, tempo } from '../scripts/page.mjs';
   import { harbour } from '../scripts/harbour/index.mjs';
   import file from '../assets/tide.bin?url';
 
   const $ = <T extends Element>(what: string) => document.querySelector<T>(what)!;
   const canvas = $<HTMLCanvasElement>('canvas.tide'), chart = $<HTMLElement>('.chart'), place = $('.chart .place'), sheet = $<HTMLElement>('.sail'), calm = matchMedia('(prefers-reduced-motion: reduce)');
   // A straight strand is a box, which the browser puts on whole pixels, and a bend is a curve, which it does not: every bend moves
-  // over by that part of a pixel, so that the one runs on into the other.
+  // over by that part of a pixel, so that the one runs on into the other. Moving one costs a new layout, so only what has to move does.
+  const moved = new Map<HTMLElement | SVGSVGElement, number>();
   const join = () => {
-    for (const one of document.querySelectorAll<SVGSVGElement>('.turn, .sheet .strand svg')) {
-      const part = one.closest<HTMLElement>('.sweep') ?? one; part.style.translate = '';
-      const middle = one.querySelector('path')!.getScreenCTM()!.e, whole = (x: number) => Math.round(x * devicePixelRatio - 0.02) / devicePixelRatio;
-      part.style.translate = `${((whole(middle - 0.625) + whole(middle + 0.625)) / 2 - middle).toFixed(3)}px`;
-    }
+    const whole = (x: number) => Math.round(x * devicePixelRatio - 0.02) / devicePixelRatio, ways = [...document.querySelectorAll<SVGSVGElement>('.turn, .sheet .strand svg')].map((one) => {
+      const part = one.closest<HTMLElement>('.sweep') ?? one, was = moved.get(part) ?? 0, middle = one.querySelector('path')!.getScreenCTM()!.e - was;
+      return { part, was, by: (whole(middle - 0.625) + whole(middle + 0.625)) / 2 - middle };
+    });
+    for (const { part, was, by } of ways) if (Math.abs(by - was) > 0.002) { moved.set(part, by); part.style.translate = `${by.toFixed(3)}px`; }
   };
-  const look = () => { join(); const page = survey(canvas, place); chart.style.maskImage = dissolve(page); return page; };
-  let page = look();
+  let page: ReturnType<typeof survey>, known = '';
+  const rest = () => new Promise((done) => { setTimeout(done); });
+  /** Gives the water its place, once there is any. */
+  let settle = async (_: () => boolean) => {};
+  /** Looks the page over again, and gives the land its mask and the water its place, unless nothing has moved. All of this goes in
+   * small parts, so that the page stays quick meanwhile, and is dropped when the page changes again before it is done. */
+  const look = async () => {
+    const on = survey(canvas, place), key = JSON.stringify([on.wide, on.high, on.end, on.left, on.rects, on.whole]), stale = () => on !== page; join();
+    if (key === known) return; known = key; page = on; await rest(); if (stale()) return;
+    const mask = await share(dissolve(on), stale); if (stale()) return; chart.style.maskImage = mask!; await settle(stale);
+  };
+  const looked = look();
 
   // The tide is fetched when the strip comes near, after the page itself. It runs while it is on screen, and stands
   // still, at the height of the ebb, for whoever asks for less motion.
   const begin = async () => {
     if (document.readyState !== 'complete') await new Promise((done) => addEventListener('load', done, { once: true }));
+    await looked;
     const [answer] = await Promise.all([fetch(file), ...[600, 900].map((weight) => document.fonts.load(`${weight} 12px "Ioskeley Mono"`, '|'))]);
-    const tides = await unpack(answer), water = current(canvas, tides), [{ still, moments }] = tides, height = ((still / moments) * 44714) / FASTER;
+    const tides = (await share(unpack(await new Response(answer.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())))!, water = current(canvas, tides), [{ still, moments }] = tides, height = ((still / moments) * 44714) / FASTER;
     const port = harbour({ canvas, sheet, water, calm, still: $<SVGSVGElement>('.boat'), lanes: JSON.parse(sheet.dataset.lanes!), pin: +sheet.dataset.start!, turns: [...document.querySelectorAll<SVGPathElement>('.turn path')], land: $('.land').getAttribute('d'), stones: $('.shore').getAttribute('d') });
-    let seen = false, frame = 0, last = 0, nap = 0, t = height - 6, known = '', later = 0, due = 0, hand: number[] | null = null, held: number[] | null = null;
+    let seen = false, frame = 0, last = 0, nap = 0, t = height - 6, later = 0, hand: number[] | null = null, held: number[] | null = null;
     const pose = () => calm.matches ? height : t;
+    // A slow machine: `slow` rises with every frame that comes late, and falls with every one in time. When it is high the water is
+    // drawn less often, and when that is not enough there are fewer boats. It stays so, as going back and forth would show.
+    let slow = 0, due = 0;
+    const pace = (late: number) => {
+      slow = late > 45 && late < 1000 ? slow + 1 : Math.max(0, slow - 0.2); if (slow <= 12) return;
+      slow = 0; if (tempo.rate > 8) tempo.rate = 8; else port.fewer();
+    };
     const run = (now: number) => {
-      const gone = Math.min(0.1, (now - last) / 1000); t += gone; last = now;
+      const gone = Math.min(0.15, (now - last) / 1000); t += gone; last = now; pace(performance.now() - due);
       if (hand && hand !== held) {
         const { left, top } = canvas.getBoundingClientRect();
         if (held && hand[2] - held[2] < 300 && hand[1] - top > -80 && hand[1] - top < page.high + 80) water.stir(held[0] - left, held[1] - top, hand[0] - left, hand[1] - top, Math.max(0.008, (hand[2] - held[2]) / 1000));
         held = hand;
       }
-      port.step(gone);
-      // The water moves fifteen times a second, and boats thirty while there is more than one, as each frame costs the browser work.
-      due += gone; if (due > 0.05) { water.draw(t, due); due = 0; }
-      nap = window.setTimeout(() => { frame = requestAnimationFrame(run); }, beat(port.busy() ? 30 : 15));
+      port.step(gone); water.draw(t, gone);
+      const wait = beat(); due = performance.now() + wait; nap = window.setTimeout(() => { frame = requestAnimationFrame(run); }, wait);
     };
     const start = () => {
       cancelAnimationFrame(frame); clearTimeout(nap);
-      if (seen && !calm.matches) { last = performance.now(); frame = requestAnimationFrame(run); } else if (seen) water.draw(pose());
+      if (seen && !calm.matches) { last = due = performance.now(); frame = requestAnimationFrame(run); } else if (seen) water.draw(pose());
     };
-    const measure = () => {
-      page = look(); const now = JSON.stringify([page.wide, page.high, page.end, page.left, page.rects]);
-      if (now !== known) { known = now; water.measure(page); port.measure(page); water.draw(pose()); }
+    settle = async (stale) => {
+      const on = page, at = pose(); await share(water.measure(on, at), stale); if (stale()) return; water.draw(at);
+      await rest(); if (!stale()) port.measure(on);
     };
-    measure();
-    const again = () => { clearTimeout(later); later = window.setTimeout(measure, 100); }, eye = new ResizeObserver(again);
+    await settle(() => false);
+    const again = () => { clearTimeout(later); later = window.setTimeout(look, 100); }, eye = new ResizeObserver(again);
     for (const box of [canvas, $('main')]) eye.observe(box);
     // Another piece of code may be longer or shorter.
     addEventListener('change', again);

@@ -2,7 +2,8 @@
 // water from one to another.
 import { track } from '../sail.mjs';
 
-export function chart(page, land, stones) {
+/** A generator, as this takes a moment: it stops between its parts. */
+export function* chart(page, land, stones) {
   const size = 4, w = Math.ceil(page.wide / size), h = Math.ceil(page.high / size), { unit, left, top } = page;
   /** Pixels from every square to the nearest thing drawn by `paint`, up to 90. */
   const far = (paint) => {
@@ -15,11 +16,11 @@ export function chart(page, land, stones) {
   };
   const ground = (pen) => { pen.setTransform(unit / size, 0, 0, unit / size, left / size, top / size); pen.fill(new Path2D(land), 'evenodd'); pen.lineWidth = 6 / unit; pen.stroke(new Path2D(stones)); };
   const words = (pen) => { for (const [a, b, c, d] of [...page.rects, ...page.whole]) pen.fillRect(a / size, b / size, (c - a) / size, (d - b) / size); };
-  const shore = far(ground), text = far(words), all = shore.map((d, i) => Math.min(d, text[i])); let ships = null;
+  const shore = far(ground); yield; const text = far(words); yield; const all = shore.map((d, i) => Math.min(d, text[i])); let ships = null;
   const at = (field, x, y) => { const c = Math.min(w - 2, Math.max(0, x / size - 0.5)), r = Math.min(h - 2, Math.max(0, y / size - 0.5)), i = Math.floor(r) * w + Math.floor(c), p = c % 1, q = r % 1; return (field[i] * (1 - p) + field[i + 1] * p) * (1 - q) + (field[i + w] * (1 - p) + field[i + w + 1] * p) * q; };
   const slope = (field, x, y) => { const a = at(field, x + 4, y) - at(field, x - 4, y), b = at(field, x, y + 4) - at(field, x, y - 4), n = Math.hypot(a, b) || 1; return [a / n, b / n]; };
   const need = 11 * Math.max(0.75, Math.min(1, unit)), wet = new Uint8Array(w * h);
-  for (let i = 0; i < wet.length; i++) { const x = ((i % w) + 0.5) * size, y = (Math.floor(i / w) + 0.5) * size; wet[i] = +(shore[i] > need && text[i] > need * 1.6 && x > 14 && x < page.end - 14 && page.water(x, y) > 0.06); }
+  for (let i = 0; i < wet.length; i++) { if (i % 4096 === 4095) yield; const x = ((i % w) + 0.5) * size, y = (Math.floor(i / w) + 0.5) * size; wet[i] = +(shore[i] > need && text[i] > need * 1.6 && x > 14 && x < page.end - 14 && page.water(x, y) > 0.06); }
   const cell = (x, y) => { const c = Math.floor(x / size), r = Math.floor(y / size); return c >= 0 && r >= 0 && c < w && r < h ? r * w + c : -1; };
   /** The ships' lanes are always good water, narrow as they are in places. */
   const allow = (lanes) => {

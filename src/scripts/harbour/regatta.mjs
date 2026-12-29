@@ -8,12 +8,12 @@ const CLOSE = 2.5, GIVEN_UP = 6, GONE = 2.2;
 const LAPS = 2;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function regatta({ fleet, water }) {
+export function regatta({ fleet, water, film }) {
   let marks = [], legs = [], pause = 0, adrift = [], racers = [], won = 0, n = 0, hold = false;
-  const show = (mark, gone) => {
+  const show = (mark, gone) => film.shoot(mark, () => {
     mark.age += gone; const bob = Math.sin(mark.age * 2.6 + mark.x) * 0.7 - 7 * Math.exp(-mark.age * 5) * Math.cos(mark.age * 13);
-    mark.art.style.transform = `translate(${mark.x.toFixed(2)}px,${(mark.y + bob).toFixed(2)}px) scale(${fleet.size()})`; mark.art.style.opacity = (ease(mark.age / 0.12) * (mark.left === undefined ? 1 : ease(mark.left / GONE))).toFixed(3);
-  };
+    return { move: `translate(${mark.x.toFixed(2)}px,${(mark.y + bob).toFixed(2)}px) scale(${fleet.size()})`, seen: (ease(mark.age / 0.12) * (mark.left === undefined ? 1 : ease(mark.left / GONE))).toFixed(3) };
+  });
   /** The race is over, or the buoys are given up: the boats sail off, and the buoys go with the tide. */
   const retire = () => { for (const mark of marks) { mark.left = GONE; adrift.push(mark); } for (const v of racers) { v.fade = true; v.race = null; v.route = null; } marks = []; legs = []; racers = []; won = 0; fleet.marks(marks); };
 
@@ -55,13 +55,12 @@ export function regatta({ fleet, water }) {
     for (const v of racers) {
       // The sail swings over when the wind comes from the other side.
       const wind = Math.sin(v.way + 0.65); if (Math.abs(wind) > 0.1) v.boom += (Math.sign(wind) * (0.55 + 0.55 * Math.abs(wind)) - v.boom) * Math.min(1, gone * 10);
-      const turned = Math.round((v.boom * 180) / Math.PI / 3) * 3; if (turned !== v.drawn) { v.drawn = turned; v.rig.setAttribute('transform', `translate(3 0) rotate(${turned}) scale(1 ${turned < 0 ? -1 : 1})`); }
       if (!won && v.run >= v.route.long * LAPS) { won = 1e-3; v.won = true; }
     }
     if (won && (won += gone) > 1.8) retire();
     for (const mark of marks) show(mark, gone);
-    for (const mark of adrift) { mark.left -= gone; if (mark.left <= 0 || !water.carry(mark, gone * 0.6)) { mark.left = 0; mark.art.remove(); } else show(mark, gone); }
+    for (const mark of adrift) { mark.left -= gone; if (mark.left <= 0 || !water.carry(mark, gone * 0.6)) { mark.left = 0; film.end(mark); } else show(mark, gone); }
     adrift = adrift.filter((mark) => mark.left > 0);
   };
-  return { drop, step, wait: (on) => { hold = on; }, busy: () => marks.length + adrift.length > 0, clear: () => { for (const mark of [...marks, ...adrift]) mark.art.remove(); racers.forEach(fleet.drop); fleet.marks([]); marks = []; legs = []; adrift = []; racers = []; won = 0; } };
+  return { drop, step, wait: (on) => { hold = on; }, clear: () => { for (const mark of [...marks, ...adrift]) film.cut(mark); racers.forEach(fleet.drop); fleet.marks([]); marks = []; legs = []; adrift = []; racers = []; won = 0; } };
 }

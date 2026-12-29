@@ -3,7 +3,7 @@
 // and anyone larger. The sailing boat that lives here comes in from the sea, lies at the first port a while and goes out again.
 import { chance, ease } from '../page.mjs';
 import { level, track } from '../sail.mjs';
-import { draw, kinds, style } from './kinds.mjs';
+import { draw, kinds } from './kinds.mjs';
 import { chart } from './sea.mjs';
 
 const near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -33,9 +33,9 @@ const through = ([ax, ay], [bx, by], A, C) => {
 const CORNERS = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
 
 /** `pin` is where on its lane the sailing boat starts. */
-export function fleet({ water, canvas, sheet, lanes, pin, turns, land, stones }) {
-  const layer = document.createElement('span'), look = document.createElement('style'); layer.className = 'fleet'; look.textContent = style; sheet.append(look, layer);
-  let page, sea = null, size = 1, boats = [], marks = [], many = 0, home, away;
+export function fleet({ water, film, canvas, sheet, lanes, pin, turns, land, stones }) {
+  const layer = document.createElement('span'); layer.className = 'fleet'; sheet.append(layer);
+  let page, sea = null, work = null, size = 1, boats = [], marks = [], many = 0, home, away;
   /** The two lanes of the ships, and the part of them, from one `x` to another, where there is no room to pass. */
   let ways = [], strait = null;
 
@@ -43,16 +43,16 @@ export function fleet({ water, canvas, sheet, lanes, pin, turns, land, stones })
     const { unit, left, top, end } = page, box = canvas.getBoundingClientRect(), from = sheet.getBoundingClientRect();
     layer.style.translate = `${box.left - from.left}px ${box.top - from.top}px`;
     // The bends as they stand on the page now, from the level of the water down.
-    const bends = turns.map((bend) => { const at = bend.getScreenCTM(), long = bend.getTotalLength(); return Array.from({ length: 41 }, (_, i) => { const p = bend.getPointAtLength(long * (1 - i / 40)).matrixTransform(at); return [p.x - box.left, p.y - box.top]; }); });
+    const bends = [turns[0], turns.at(-1)].map((bend) => { const at = bend.getScreenCTM(), long = bend.getTotalLength(); return Array.from({ length: 41 }, (_, i) => { const p = bend.getPointAtLength(long * (1 - i / 40)).matrixTransform(at); return [p.x - box.left, p.y - box.top]; }); });
     const line = (height, bend, far) => { const last = (bend[0][0] - left) / unit, points = []; for (let x = (end + far - left) / unit; x > last; x -= 4) points.push([left + x * unit, top + unit * height(x, last)]); return [...points, ...bend]; };
     return { unit, box, bends, line };
   };
   const measure = (looked) => {
-    const was = page; page = looked; sea = null; ways = []; size = page.unit < 0.9 ? 0.72 : 1;
+    const was = page; film.jump(); page = looked; sea = strait = null; work = sound(); ways = []; size = page.unit < 0.9 ? 0.72 : 1;
     const { unit, left, top } = page, { box, bends, line } = lay(), bend = bends.at(-1), [bx, by] = bend.at(-1);
     // Down the margin to the port: the nearest strand that goes on from where the last bend ends.
-    const strands = [...document.querySelectorAll('.strand svg path')].map((one) => { const m = one.getScreenCTM(), n = one.getTotalLength(); return Array.from({ length: 21 }, (_, i) => { const p = one.getPointAtLength((n * i) / 20).matrixTransform(m); return [p.x - box.left, p.y - box.top]; }); });
-    const strand = strands.filter((one) => Math.abs(one[0][0] - bx) < 4 && one.at(-1)[1] > by).sort((a, b) => a[0][1] - b[0][1])[0]?.filter(([, y]) => y > by) ?? [];
+    const strands = [...document.querySelectorAll('.strand svg path')].map((one) => { const m = one.getScreenCTM(), n = one.getTotalLength(), at = (part) => { const p = one.getPointAtLength(n * part).matrixTransform(m); return [p.x - box.left, p.y - box.top]; }; return { at, from: at(0), to: at(1) }; });
+    const next = strands.filter(({ from, to }) => Math.abs(from[0] - bx) < 4 && to[1] > by).sort((a, b) => a.from[1] - b.from[1])[0], strand = next ? Array.from({ length: 21 }, (_, i) => next.at(i / 20)).filter(([, y]) => y > by) : [];
     // In by the first lane, and across to the last over the quiet water west of the cut. Out by the last all the way.
     const across = (x, last) => { const over = ease((-50 - x) / Math.min(150, -70 - Math.max(last, -230))); return level(lanes[0], x) * (1 - over) + level(lanes[1], x) * over; };
     const cut = (points) => { const whole = track([...points, ...strand]), long = Math.max(1, whole.long - (strand.length ? 13 : 0)); return Array.from({ length: Math.ceil(long / 3) }, (_, i) => whole.at(i * 3)); };
@@ -65,21 +65,22 @@ export function fleet({ water, canvas, sheet, lanes, pin, turns, land, stones })
     }
   };
   /** The water as it is on this page, worked out when something first asks for it. */
-  const seek = () => {
-    if (sea) return sea;
-    sea = chart(page, land, stones); const { bends, line } = lay();
-    ways = [[lanes[0], bends[0], -4.5], [lanes[1], bends.at(-1), 4]].map(([lane, bend, off], k) => {
+  const seek = () => { while (!sea) work.next(); return sea; };
+  const sound = function* () {
+    const found = yield* chart(page, land, stones), { bends, line } = lay();
+    const lines = [[lanes[0], bends[0], -4.5], [lanes[1], bends.at(-1), 4]].map(([lane, bend, off], k) => {
       // A little further apart than the lanes are drawn, so that two ships can pass, and off the shore where the cut is narrow.
       const points = line((x, last) => level(lane, x) + off * ease((x - last) / 60), bend, 50);
       for (let round = 0; round < 10; round++) for (let i = 1; i < points.length - bend.length; i++) {
-        const p = points[i], [a, b] = [points[i - 1], points[i + 1]], lack = 11 * size - sea.land(...p); if (lack > 0) { const [dx, dy] = sea.off(...p); p[0] += dx * lack * 0.5; p[1] += dy * lack * 0.5; }
+        const p = points[i], [a, b] = [points[i - 1], points[i + 1]], lack = 11 * size - found.land(...p); if (lack > 0) { const [dx, dy] = found.off(...p); p[0] += dx * lack * 0.5; p[1] += dy * lack * 0.5; }
         p[0] = p[0] * 0.5 + (a[0] + b[0]) * 0.25; p[1] = p[1] * 0.5 + (a[1] + b[1]) * 0.25;
       }
       return track(k ? points.reverse() : points);
     });
+    yield; found.allow(lines); yield; ways = lines;
     // On a phone the cut is as wide as one ship, so it takes traffic one way at a time.
     strait = null; const last = bends[1][0][0]; for (let s = 0; s < ways[0].long; s += 4) { const [x, y] = ways[0].at(s); if (x < last + 60 || x > page.end) continue; const [a, b] = ways[1].at(ways[1].nearest(x, y)); if (Math.hypot(a - x, b - y) < 15 * size) strait = strait ? { ...strait, from: x } : { from: x, to: x, way: 0 }; }
-    sea.allow(ways); return sea;
+    sea = found;
   };
   const inside = (v, more = 0) => strait && v.x + v.long / 2 + more > strait.from && v.x - v.long / 2 - more < strait.to && sea.lane(v.x, v.y) < 16;
   /** Whether a boat has to wait before the strait, as others are coming through it. The first one in says which way it goes. */
@@ -114,7 +115,7 @@ export function fleet({ water, canvas, sheet, lanes, pin, turns, land, stones })
       const [a, b] = way.at(f); if (free && !(strait && a + long > strait.from - 6 && a - long < strait.to + 6 && boats.some((v) => inside(v) && v.cos > 0 !== !!k))) return add(kind, { x: a, y: b, f, out: !!k, way: way.way(f) });
     }
   };
-  const drop = (v) => { v.art.remove(); boats = boats.filter((one) => one !== v); };
+  const drop = (v) => { film.cut(v); boats = boats.filter((one) => one !== v); };
   /** Sends the oldest away, once there are more than `most`: they make for the open sea. Ships do so anyway. */
   const thin = (most) => {
     const staying = crowd().filter((v) => !v.leaving && !v.fade); for (const v of staying.slice(0, Math.max(0, staying.length - most))) leave(v);
@@ -230,23 +231,30 @@ export function fleet({ water, canvas, sheet, lanes, pin, turns, land, stones })
     }
   };
 
+  /** What a boat looks like now, a moment after the last time. */
+  const frame = (v, gone) => {
+    v.seen = v.fade ? v.seen - gone / 1.2 : Math.min(1, v.seen + gone / 0.45); v.shown = (v.shown ?? v.way) + near(v.way - (v.shown ?? v.way));
+    const shown = ease(v.seen), grown = v.size * (0.5 + 0.5 * shown); let edge = ease((page.end - 5 - v.x) / Math.min(100, page.end * 0.1)); if (v.ship) edge *= ease((v.out ? v.f : ways[0].long - v.f) / 110); if (v.leg === 'away') edge = 0;
+    return { move: `translate(${v.x.toFixed(2)}px,${v.y.toFixed(2)}px) rotate(${((v.shown * 180) / Math.PI).toFixed(1)}deg) scale(${grown.toFixed(3)})`, seen: (edge * shown).toFixed(3), rig: v.race || v.rig ? `translate(3px,0) rotate(${((v.boom * 180) / Math.PI).toFixed(1)}deg) scale(1,${v.boom < 0 ? -1 : 1})` : '', wake: v.seen > 0.6 && v.leg !== 'away' && !v.race, x: v.x, y: v.y, way: v.way, speed: v.speed };
+  };
   /** Moves everything on by `gone` seconds. */
   const step = (gone) => {
     const company = boats.length > 1 || marks.length > 0; if (company) seek();
     for (const v of boats) { v.age += gone; if (v.ship) cruise(v, gone); else steer(v, gone); if (v.age > 150 && !v.leg && !v.leaving && !v.race) leave(v); }
     if (company) part(gone);
     for (const v of [...boats]) {
-      v.seen = v.fade ? v.seen - gone / 1.2 : Math.min(1, v.seen + gone / 0.45); if (v.done || v.seen <= 0) { drop(v); continue; }
-      const shown = ease(v.seen), grown = v.size * (0.5 + 0.5 * shown); let edge = ease((page.end - 5 - v.x) / Math.min(100, page.end * 0.1)); if (v.ship) edge *= ease((v.out ? v.f : ways[0].long - v.f) / 110); if (v.leg === 'away') edge = 0;
-      v.art.style.transform = `translate(${v.x.toFixed(2)}px,${v.y.toFixed(2)}px) rotate(${((v.way * 180) / Math.PI).toFixed(1)}deg) scale(${grown.toFixed(3)})`; v.art.style.opacity = (edge * shown).toFixed(3);
-      if (v.seen > 0.6 && v.leg !== 'away' && !v.race) water.wake(v, gone);
+      film.shoot(v, () => frame(v, gone)); if (v.done || v.seen <= 0) { film.end(v); boats = boats.filter((one) => one !== v); }
     }
   };
+  /** The wakes, where the boats are on the screen now. */
+  const trail = (gone) => { for (const v of boats) if (v.frames?.[0].wake) water.wake(v, v.frames[0], gone); };
   return {
     /** Whether a way goes through the strait. */
     narrow: (way) => { if (seek() && strait) for (let s = 0; s < way.long; s += 6) { const [x, y] = way.at(s); if (x > strait.from && x < strait.to && sea.lane(x, y) < 16) return true; } return false; },
-    measure, step, launch, add, drop, thin, sea: seek, layer,
+    /** Whether there is a map of the water, or no need of one yet. */
+    ready: () => !!sea || (boats.length < 2 && !marks.length), prepare: () => work,
+    measure, step, trail, launch, add, drop, thin, sea: seek, layer,
     boats: () => boats, marks: (all) => { marks = all; }, page: () => page, size: () => size,
-    clear: () => { layer.replaceChildren(); boats = []; marks = []; page = null; },
+    clear: () => { film.clear(); layer.replaceChildren(); boats = []; marks = []; page = null; },
   };
 }

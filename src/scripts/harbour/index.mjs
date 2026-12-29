@@ -1,5 +1,7 @@
 // What a click on the open water does: one brings a boat, each time another kind, and two in the same place drop a buoy.
+import { share } from '../page.mjs';
 import { ripple } from './kinds.mjs';
+import { film as rolling } from './film.mjs';
 import { fleet as sailing } from './fleet.mjs';
 import { regatta } from './regatta.mjs';
 
@@ -8,7 +10,7 @@ const TWICE = 280, NEAR = 26;
 const ORDER = ['container', 'optimist', 'cruise', 'tug', 'yacht', 'tanker', 'fishing', 'pilot', 'sail'];
 
 export function harbour({ canvas, water, calm, still, ...chart }) {
-  const fleet = sailing({ canvas, water, ...chart }), race = regatta({ fleet, water }); let page = null, queue = [...ORDER], first = null, spent = null, pressed = null;
+  const film = rolling(), fleet = sailing({ canvas, water, film, ...chart }), race = regatta({ fleet, water, film }); let page = null, queue = [...ORDER], first = null, spent = null, pressed = null, few = false;
   // Two taps in a row do not zoom the page. Scrolling and pinching stay as they are.
   canvas.closest('main').style.touchAction = 'manipulation';
 
@@ -16,6 +18,8 @@ export function harbour({ canvas, water, calm, still, ...chart }) {
     page = looked; still.style.visibility = calm.matches ? '' : 'hidden'; if (calm.matches) return;
     // A course laid on the page as it was does not fit another.
     race.clear(); fleet.measure(page);
+    // The map of the water is made ahead of the first click, bit by bit.
+    const work = fleet.prepare(); setTimeout(() => share(work, () => work !== fleet.prepare()));
   };
   const at = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
   const wet = (event, [x, y]) => page && !calm.matches && event.isPrimary !== false && !event.button && !event.target.closest?.('a, button, summary, input, label, select, textarea') && page.water(x, y) > 0.05 && fleet.sea().words(x, y) > 6 && fleet.sea().land(x, y) > 3;
@@ -24,7 +28,7 @@ export function harbour({ canvas, water, calm, still, ...chart }) {
   const spawn = ([x, y]) => {
     // Too far from the lanes for a ship, or no room in them: the next small one comes, and the ship waits its turn.
     for (const kind of queue) if (fleet.launch(kind, x, y)) { queue = [...queue.filter((one) => one !== kind), kind]; break; }
-    fleet.thin(page.unit < 0.9 ? 5 : 12);
+    fleet.thin(page.unit < 0.9 ? few ? 3 : 5 : few ? 5 : 12);
   };
   /** The first click has waited long enough, or something else came between. */
   const settle = () => { if (!first) return; clearTimeout(first.timer); const { spot } = first; first = null; race.wait(false); if (page && !calm.matches) spawn(spot); };
@@ -50,5 +54,6 @@ export function harbour({ canvas, water, calm, still, ...chart }) {
   addEventListener('mousedown', (event) => { if (event.detail > 1 && wet(event, at(event))) event.preventDefault(); });
   calm.addEventListener('change', () => { if (!page) return; race.clear(); fleet.clear(); measure(page); });
 
-  return { measure, step: (gone) => { fleet.step(gone); race.step(gone); }, busy: () => fleet.boats().length > 1 || race.busy() };
+  const step = (gone) => { fleet.step(gone); race.step(gone); };
+  return { measure, step: (gone) => { if (!page || !fleet.ready()) return; film.roll(step); fleet.trail(gone); }, /** Fewer boats from now on, for a slow machine. */ fewer: () => { few = true; } };
 }

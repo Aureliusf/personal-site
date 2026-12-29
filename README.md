@@ -91,6 +91,8 @@ The water runs on behind the page. `src/scripts/page.mjs` measures the words and
 needs nothing done. `src/scripts/harbour/` holds the boats. One sails to the first section's port and back. A click on open water
 brings another, of nine kinds in turn, and a double click drops a buoy: three or more in quick succession start a regatta. Ships
 keep to the lanes, and everything smaller keeps clear of them.
+`film.mjs` works all of it out half a second ahead and hands it to the browser as animations, so that boats glide while the page is
+busy. A machine that keeps bringing frames late gets fewer drawings of the water, and then fewer boats (`pace` in `Ridges.astro`).
 Every movement of the water is the computed current: the bars lie along it, and patches of light drift
 with it as floats would. `MORE` in `src/scripts/current.mjs` multiplies it, the same everywhere. Only the boat and the hand
 disturb it, and the current carries that off too.

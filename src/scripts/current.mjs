@@ -19,14 +19,15 @@ const DIM = 0.36, SHADES = 11;
 const HAND = 0.4, HULL = 0.2;
 
 /** The packed tide: for each part of the water a mean current and patterns that come and go, at points `step` apart. */
-export async function unpack(file) {
-  const bytes = await new Response(file.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), parts = [];
+export function* unpack(bytes) {
+  const parts = [];
   for (let from = 0; from < bytes.byteLength;) {
     const [x0, y0, step, nx, ny, many, moments, still] = new Int16Array(bytes, from, 8), mask = new Uint8Array(bytes, from + 16, Math.ceil((nx * ny) / 8)), all = new Int8Array(bytes, from + 16 + mask.length);
     const place = new Int32Array(nx * ny).fill(-1); let wet = 0;
     for (let i = 0; i < place.length; i++) if (mask[i >> 3] & (128 >> (i & 7))) place[i] = wet++;
     // Every point has a scale of its own, so that slow water is as exact as fast water.
-    let i = ((many + 1) * 2 + 1) * wet; const patterns = Float32Array.from(all.subarray(wet, i), (q, k) => (q * 2 ** (all[k % wet] / 8)) / 1e5), beats = new Float32Array(many * moments);
+    let i = wet; const scales = Float64Array.from(all.subarray(0, wet), (q) => 2 ** (q / 8) / 1e5), patterns = new Float32Array((many + 1) * 2 * wet), beats = new Float32Array(many * moments);
+    for (let from = 0; from < patterns.length; from += wet) { for (let k = 0; k < wet; k++) patterns[from + k] = all[i++] * scales[k]; yield; }
     for (let k = 0; k < many; k++) for (let n = 0, sum = 0; n < moments; n++) { sum = ((sum + all[i++] + 384) & 255) - 128; beats[k * moments + n] = sum * 0.04; }
     parts.push({ x0, y0, step, nx, ny, many, moments, still, place, wet, patterns, beats, flow: new Float32Array(2 * wet) });
     from += 16 + mask.length + i; from += from % 2;
@@ -48,26 +49,57 @@ const flowing = ({ flow, wet }, near, way) => { let sum = 0; for (let k = 0; k <
 
 export function current(canvas, tides) {
   const pen = canvas.getContext('2d'), narrow = matchMedia('(max-width: 40em)'), views = JSON.parse(canvas.dataset.cells);
-  let ratio = 1, wide = 0, high = 0, family = '', last = '', stamps = null, size = 0, bars = [], grid = [], cols = 0, x0 = 0, y0 = 0, pitch = 0, unit = 1, left = 0, top = 0, floats = [], stirred = [], births = 0, asked = -1;
+  let ratio = 1, wide = 0, high = 0, made = '', last = '', stamps = null, size = 0, bars = [], grid = [], cols = 0, x0 = 0, y0 = 0, pitch = 0, unit = 1, left = 0, top = 0, floats = [], stirred = [], births = 0, asked = -1;
 
-  /** Finds the places of the bars on a page that has been looked over. */
-  const measure = (page) => {
-    const view = views[narrow.matches ? 'phone' : 'wide'];
-    ({ unit, left, top, wide, high } = page); ratio = Math.min(2, devicePixelRatio); pitch = view.pitch * unit;
-    canvas.width = Math.round(wide * ratio); canvas.height = Math.round(high * ratio);
-    family = getComputedStyle(canvas).fontFamily; last = ''; bars = []; stirred = []; births = 0; asked = -1;
-    cols = view.rows[0].reduce((sum, run) => sum + run, 0); grid = []; x0 = left + view.from * unit; y0 = top + view.top * unit;
-    view.rows.forEach((runs, r) => { let c = 0; runs.forEach((run, k) => { for (let n = 0; n < run; n++, c++) {
-      const ux = view.from + (c + 0.5) * view.pitch, uy = view.top + (r + 0.5) * view.pitch, x = left + ux * unit, y = top + uy * unit;
+  /** Every bar in every ink, once, to be stamped from there. */
+  const cut = (pitch, ratio) => {
+    const { color, outlineColor, fontFamily } = getComputedStyle(canvas), key = [color, outlineColor, pitch, ratio].join(); if (key === made) return; made = key;
+    size = Math.ceil(pitch * ratio) + 2; stamps = document.createElement('canvas'); stamps.width = size * 4; stamps.height = size * INKS.length;
+    const ink = stamps.getContext('2d'); ink.textAlign = 'center';
+    INKS.forEach(([, weight, strength, bold, second = 0], row) => { for (let bar = 0; bar < 4; bar++) {
+      ink.setTransform(ratio, 0, 0, ratio, (bar + 0.5) * size, (row + 0.5) * size);
+      // A level bar is the shortest of the four in the font, so it is set larger to weigh the same.
+      ink.font = `${weight} ${bar === 2 ? 16 : 12}px ${fontFamily}`; ink.fillStyle = ink.strokeStyle = 'rgb(0 0 0)'; ink.lineWidth = bold;
+      const low = bar === 2 ? 5.47 : 4.05; ink.globalAlpha = 1;
+      for (const [k, colour] of [color, outlineColor].entries()) { if (k && !second) continue; ink.globalAlpha = k ? second : strength; ink.fillStyle = ink.strokeStyle = colour; ink.fillText(BARS[bar], 0, low); ink.strokeText(BARS[bar], 0, low); }
+    } });
+    // A picture is quicker to stamp from than a canvas.
+    const sheet = stamps; createImageBitmap(sheet).then((picture) => { if (stamps === sheet) stamps = picture; }, () => {});
+  };
+
+  /** Works out the current `t` seconds in. Between two moments the patterns pass smoothly from the one to the next, and from the
+   * last moment to the first. */
+  const flood = (t) => {
+    if (asked === t) return; asked = t;
+    for (const { many, moments, beats, wet, patterns, flow } of tides) {
+      const n = (((t * FASTER) / 44714) * moments) % moments, i = Math.floor(n), f = n - i;
+      const [a, b, c, d] = [-0.5 * f + f * f - 0.5 * f ** 3, 1 - 2.5 * f * f + 1.5 * f ** 3, 0.5 * f + 2 * f * f - 1.5 * f ** 3, -0.5 * f * f + 0.5 * f ** 3];
+      flow.set(patterns.subarray(0, 2 * wet));
+      for (let k = 0; k < many; k++) {
+        const at = k * moments, now = a * beats[at + ((i + moments - 1) % moments)] + b * beats[at + i] + c * beats[at + ((i + 1) % moments)] + d * beats[at + ((i + 2) % moments)];
+        for (let m = 0, from = (k + 1) * 2 * wet; m < 2 * wet; m++) flow[m] += now * patterns[from + m];
+      }
+    }
+  };
+  /** Finds the places of the bars on a page that has been looked over, a row at a time. What is on the screen stays until the last. */
+  const measure = function* (page, t) {
+    const view = views[narrow.matches ? 'phone' : 'wide'], { unit: one, left: west, top: north } = page, step = view.pitch * one, across = view.rows[0].reduce((sum, run) => sum + run, 0), found = [], places = [];
+    cut(step, Math.min(2, devicePixelRatio)); yield;
+    for (const [r, runs] of view.rows.entries()) { let c = 0; runs.forEach((run, k) => { for (let n = 0; n < run; n++, c++) {
+      const ux = view.from + (c + 0.5) * view.pitch, uy = view.top + (r + 0.5) * view.pitch, x = west + ux * one, y = north + uy * one;
       if (!(k % 2) || x < 6 || x > page.end - 6) continue;
       // Away from the chart there are fewer bars, and paler ones, and none where the current was not worked out.
       const much = page.water(x, y) * ease((ux + 525) / 130); if (much < 0.02 || chance(c, r) > much * 1.25) continue;
-      const room = page.clear(x, y); if (room < pitch * 0.85) continue;
+      const room = page.clear(x, y); if (room < step * 0.85) continue;
       const near = page.loose(x, y, 4, 60); if (chance(r + 40, c) > 0.12 + near * 1.1) continue;
-      let shares; const tide = tides.find((one) => (shares = round(one, ux, uy))); if (!tide) continue;
-      grid[r * cols + c] = bars.length;
-      bars.push({ x, y, tide, shares, seen: (0.3 + 0.7 * much) * (0.45 + 0.55 * near), light: 0, u: 0, v: 0, du: 0, dv: 0, ink: 0, bar: -1, shade: -1 });
-    } }); });
+      let shares; const tide = tides.find((part) => (shares = round(part, ux, uy))); if (!tide) continue;
+      places[r * across + c] = found.length;
+      found.push({ x, y, tide, shares, seen: (0.3 + 0.7 * much) * (0.45 + 0.55 * near), light: 0, u: 0, v: 0, du: 0, dv: 0, ink: 0, bar: -1, shade: -1 });
+    } }); yield; }
+    flood(t); yield;
+    ({ unit, left, top, wide, high } = page); ratio = Math.min(2, devicePixelRatio); pitch = step; bars = found; grid = places; cols = across; x0 = left + view.from * unit; y0 = top + view.top * unit;
+    canvas.width = Math.round(wide * ratio); canvas.height = Math.round(high * ratio);
+    last = ''; stirred = []; births = 0;
     floats = Array.from({ length: Math.round((bars.length * pitch * pitch) / 2700) }, () => born({}, true));
   };
 
@@ -108,46 +140,20 @@ export function current(canvas, tides) {
   /** A touch pushes the water away on all sides. */
   const ring = (x, y) => { for (let k = 0; k < 8; k++) { const [cos, sin] = [Math.cos(k * EIGHTH), Math.sin(k * EIGHTH)]; disturb(x + cos * 30, y + sin * 30, cos * HAND, sin * HAND, 32, 1.6); } };
   /** A boat parts the water at its stern. */
-  const wake = (boat, gone) => {
-    const { x, y, way, speed, long } = boat; boat.since = (boat.since ?? 0) + gone * Math.min(2, speed / 10); if (boat.since < 0.34) return; boat.since = 0;
+  const wake = (boat, { x, y, way, speed }, gone) => {
+    const { long } = boat; boat.since = (boat.since ?? 0) + gone * Math.min(2, speed / 10); if (boat.since < 0.34) return; boat.since = 0;
     const [cos, sin] = [Math.cos(way), Math.sin(way)], back = long / 2;
     for (const side of [-1, 1]) disturb(x - cos * back - sin * side * 11, y - sin * back + cos * side * 11, HULL * (cos * 0.5 - sin * side), HULL * (sin * 0.5 + cos * side), 26, 2.6);
-  };
-
-  /** Every bar in every ink, once, to be stamped from there. */
-  const cut = (colours) => {
-    size = Math.ceil(pitch * ratio) + 2; stamps = document.createElement('canvas'); stamps.width = size * 4; stamps.height = size * INKS.length;
-    const ink = stamps.getContext('2d'); ink.textAlign = 'center';
-    INKS.forEach(([, weight, strength, bold, second = 0], row) => { for (let bar = 0; bar < 4; bar++) {
-      ink.setTransform(ratio, 0, 0, ratio, (bar + 0.5) * size, (row + 0.5) * size);
-      // A level bar is the shortest of the four in the font, so it is set larger to weigh the same.
-      ink.font = `${weight} ${bar === 2 ? 16 : 12}px ${family}`; ink.fillStyle = ink.strokeStyle = 'rgb(0 0 0)'; ink.lineWidth = bold;
-      const low = bar === 2 ? 5.47 : 4.05; ink.globalAlpha = 1;
-      for (const [k, colour] of colours.entries()) { if (k && !second) continue; ink.globalAlpha = k ? second : strength; ink.fillStyle = ink.strokeStyle = colour; ink.fillText(BARS[bar], 0, low); ink.strokeText(BARS[bar], 0, low); }
-    } });
   };
 
   /** Draws the water as it is `t` seconds in, `gone` seconds after the last time. Only the bars that changed are drawn again. */
   const draw = (t, gone = 0) => {
     // The colours change only with the theme, and then it is drawn with no time gone.
     const style = !gone || !last ? getComputedStyle(canvas) : null, colours = style && style.color + style.outlineColor, fresh = !!style && colours !== last;
-    if (fresh) { last = colours; cut([style.color, style.outlineColor]); pen.clearRect(0, 0, canvas.width, canvas.height); }
-    // The current changes slowly, so it is worked out five times a second. Between two moments the patterns pass smoothly from
-    // the one to the next, and from the last moment to the first.
+    if (fresh) { last = colours; cut(pitch, ratio); pen.clearRect(0, 0, canvas.width, canvas.height); }
+    // The current changes slowly, so it is worked out five times a second.
     const turned = !gone || Math.abs(t - asked) > 0.19;
-    if (turned) {
-      asked = t;
-      for (const { many, moments, beats, wet, patterns, flow } of tides) {
-        const n = (((t * FASTER) / 44714) * moments) % moments, i = Math.floor(n), f = n - i;
-        const [a, b, c, d] = [-0.5 * f + f * f - 0.5 * f ** 3, 1 - 2.5 * f * f + 1.5 * f ** 3, 0.5 * f + 2 * f * f - 1.5 * f ** 3, -0.5 * f * f + 0.5 * f ** 3];
-        flow.set(patterns.subarray(0, 2 * wet));
-        for (let k = 0; k < many; k++) {
-          const at = k * moments, now = a * beats[at + ((i + moments - 1) % moments)] + b * beats[at + i] + c * beats[at + ((i + 1) % moments)] + d * beats[at + ((i + 2) % moments)];
-          for (let m = 0, from = (k + 1) * 2 * wet; m < 2 * wet; m++) flow[m] += now * patterns[from + m];
-        }
-      }
-      for (const bar of bars) { bar.u = flowing(bar.tide, bar.shares, 0); bar.v = flowing(bar.tide, bar.shares, 1); }
-    }
+    if (turned) { flood(t); for (const bar of bars) { bar.u = flowing(bar.tide, bar.shares, 0); bar.v = flowing(bar.tide, bar.shares, 1); } }
     for (const bar of bars) bar.light = bar.du = bar.dv = 0;
     for (const one of floats) {
       one.age += gone; if (one.age > one.life || (gone && !carry(one, gone))) born(one);
