@@ -16,13 +16,13 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
 <div class:list={['open-source', { full }]}>
   <div class="head">
     <h2 class="title" id={full ? 'open-source' : undefined}>Open source</h2>
-    <p>Two stories from Hermes Agent, a project I run my own agents on, and four small repos of mine.</p>
+    <p>A faster click in Cua, two stories from Hermes Agent, which my own agents run on, and four small repos of mine.</p>
   </div>
 
   <div class="layout">
   <div class="stories">
-    {upstream.map(({ id, name, title, story, graph, mini, record, links = [] }) => (
-      <article>
+    {upstream.map(({ id, name, title, story, graph, mini, record, links = [] }, i) => (
+      <article class:list={{ lead: i === 0 }}>
         <h3 class="name" id={full ? id : undefined}>{title}</h3>
         <div class="graph">
           <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true">
@@ -39,7 +39,7 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
           <pre translate="no">{record.lines.map((line) => <code>{line}</code>)}</pre>
         </div>
         <p class="links">
-          {!full && <a class="link" href={`/projects#${id}`}>See how it worked<span class="sr-only">: {title}</span></a>}
+          {!full && mini && <a class="link" href={`/projects#${id}`}>See how it worked<span class="sr-only">: {title}</span></a>}
           {links.map(({ label, url }) => <a class="link" href={url} {...attrs(url)}>{label}<span class="sr-only"> for {name}</span></a>)}
         </p>
         {full && mini && <div class="model"><Mini kind={mini} /></div>}
@@ -284,6 +284,35 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
 
     .full article {
       grid-row: span 6;
+    }
+
+    /* The first story has the whole width: the drawing and the numbers on one side, the words on the other. */
+    .stories .lead {
+      grid-column: 1 / -1;
+      grid-row: auto;
+      grid-template: auto auto 1fr / repeat(2, minmax(0, 1fr));
+      gap: 0 4rem;
+      margin-bottom: 3.5rem;
+    }
+
+    .lead .name {
+      grid-column: 1 / -1;
+    }
+
+    .lead .graph {
+      grid-area: 2 / 1;
+    }
+
+    .lead .record {
+      grid-area: 3 / 1 / 5 / 2;
+    }
+
+    .lead .story {
+      grid-area: 2 / 2 / 4 / 3;
+    }
+
+    .lead .links {
+      grid-area: 4 / 2;
     }
 
     .repos {

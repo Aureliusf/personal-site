@@ -4,13 +4,14 @@ import { profile } from './agent-profile';
 
 export type MiniKind = 'labels' | 'boundary' | 'match' | 'gateway' | 'callback' | 'trace';
 
-const VIEWS: Record<string, { id: string; line: string; mini?: MiniKind }> = {
-  'Agent gateway and homelab': { id: 'santa', line: 'Isolated VMs and one LiteLLM gateway for five AI agents', mini: 'gateway' },
-  'Five Lean checkers, one wrong label': { id: 'lean-checkers', line: 'Testing what a formal proof leaves out', mini: 'labels' },
-  SageBridge: { id: 'sagebridge', line: 'A read-only MCP server, 12 endpoints over 60 operations', mini: 'boundary' },
-  'saradm.com': { id: 'saradm', line: 'Astro, React and Cloudflare, with content the client edits' },
-  ResumeQuiver: { id: 'resumequiver', line: 'A YAML resume editor that runs in the browser' },
-  'Invoice matching pipeline': { id: 'ap-invoices', line: 'Three records that have to agree, from 23 input formats', mini: 'match' },
+/** `brief` is all the home page says about a project once it is open. The rest is on /projects. */
+const VIEWS: Record<string, { id: string; line: string; brief: string; mini?: MiniKind }> = {
+  'Agent gateway and homelab': { id: 'santa', line: 'Isolated VMs and one LiteLLM gateway for five AI agents', brief: 'In a recovery drill, SSH was back 19 seconds after the host booted, and the gateway my five agents share was back after 36.', mini: 'gateway' },
+  'Five Lean checkers, one wrong label': { id: 'lean-checkers', line: 'Testing what a formal proof leaves out', brief: 'Label an edit to the Spanish Constitution with the wrong article, and three of five AI-written checkers pick the weaker procedure without a warning.', mini: 'labels' },
+  SageBridge: { id: 'sagebridge', line: 'A read-only MCP server, 12 endpoints over 60 operations', brief: 'Agents can ask a company’s ERP questions, but they can’t change anything in it.', mini: 'boundary' },
+  'saradm.com': { id: 'saradm', line: 'Astro, React and Cloudflare, with content the client edits', brief: 'The stylist publishes without a developer, and the site measured 99.9% uptime over four months.' },
+  ResumeQuiver: { id: 'resumequiver', line: 'A YAML resume editor that runs in the browser', brief: 'No account and no server in the middle: your resume stays in the browser until you ask an AI for help.' },
+  'Invoice matching pipeline': { id: 'ap-invoices', line: 'Three records that have to agree, from 23 input formats', brief: 'In its first 20 days it matched 105 of 110 valid invoices without intervention, and people still review every match.', mini: 'match' },
 };
 
 export const projects = profile.projects.map((project) => {
@@ -23,7 +24,7 @@ interface Upstream {
   id: string;
   title: string;
   story: string;
-  mini: MiniKind;
+  mini?: MiniKind;
   /** Something real from the work itself, line by line. */
   record: { caption: string; lines: string[] };
   /** The work as a branch. The project itself is the line at y 10; stops are a third apart. */
@@ -34,6 +35,24 @@ interface Upstream {
 }
 
 const UPSTREAM: Record<string, Upstream> = {
+  'Cua window sizing without a screenshot': {
+    id: 'cua-window-size',
+    title: 'The screenshot that measured a window',
+    story:
+      'My agents use my computer through Cua, and I noticed it was taking screenshots just to learn how big a window was. Another user had already proposed doing the math instead. I got that working for ordinary windows and kept the screenshot for the ones the math can get wrong, like a window across two displays. The Cua team merged it in a pull request of their own, with fewer lookups and more tests.',
+    record: {
+      caption: 'Median time for one click, from 21 pairs on my M2 Pro',
+      lines: ['before  47.8 ms  with the extra screenshot', 'after   21.0 ms  with the math'],
+    },
+    graph: {
+      lines: [{ d: 'M0 46H50C78 46 72 10 100 10', mine: true }],
+      stops: [
+        { text: 'I opened a pull request', at: 46, kind: 'mine-stop' },
+        { text: 'Cua merged it in one of theirs', at: 10, kind: 'theirs' },
+        { text: 'Shipped in Cua Driver 0.87.0', at: 10, kind: 'theirs' },
+      ],
+    },
+  },
   'Hermes Agent headless OAuth diagnosis': {
     id: 'hermes-oauth',
     title: 'The login that held startup for five minutes',

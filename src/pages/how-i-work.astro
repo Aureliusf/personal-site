@@ -17,7 +17,7 @@ const attempts = [1, 1, 2, 1, 3, 2, 5, 3, 8, 5, 12].map((score, i, scores) => ({
 }));
 
 const stats = [
-  { label: 'Steps I do', value: '4' },
+  { label: 'Steps I do', value: '5' },
   { label: 'Steps agents do', value: '5' },
   { label: 'Judges on a panel', value: '3', note: 'usually' },
   { label: 'Families per change', value: '2', note: 'at least' },
@@ -36,7 +36,7 @@ const stats = [
   <div class="work">
   <div class="top">
     <p class="hero">
-      <strong>9 steps</strong>
+      <strong>10 steps</strong>
       <span>Agents write the code. I decide what gets built, check that it works, and say when it merges.</span>
     </p>
     <dl class="stats">
@@ -89,12 +89,13 @@ const stats = [
       <div class="scene annotate" aria-hidden="true">
         <strong>Settings</strong>
         <span class="element">Manage your settings here</span>
-        <span class="comment">I would remove this totally</span>
+        <span class="comment">I would remove this totally*</span>
       </div>
       <p>
         I use the thing myself, click whatever looks wrong and leave a note on that exact element, like a subtitle that
         only repeats the title. Once it feels right, I read the architecture and ask questions the same way.
       </p>
+      <p class="footnote">* As an example.</p>
     </section>
 
     <section>
@@ -179,6 +180,12 @@ const stats = [
     margin-top: 1rem;
     font-size: 0.9375rem;
     color: var(--text-secondary);
+  }
+
+  .panels .footnote {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
   }
 
   .panels a {

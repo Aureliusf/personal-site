@@ -5,9 +5,11 @@ import Mini from './Mini.astro';
 
 interface Props {
   project: ProjectView;
+  /** One sentence and the model, as on the home page. */
+  brief?: boolean;
 }
 
-const { project } = Astro.props;
+const { project, brief = false } = Astro.props;
 // The full-size captures behind the small WebP previews, fetched only when one is enlarged.
 const FULL: Record<string, string> = {
   'saradm.com': '/images/saradm-preview.png',
@@ -20,7 +22,7 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
 <div class="project">
   <div class="lead">
     <slot />
-    <p>{project.description}</p>
+    <p>{brief ? project.brief : project.description}</p>
   </div>
 
   <div class="model">
@@ -33,13 +35,14 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
   </div>
 
   <div class="rest">
-    <dl>{project.notes.map(({ term, text }) => <div><dt>{term}</dt><dd>{text}</dd></div>)}</dl>
-    {project.technologies && <p class="fine">{project.technologies.join(', ')}</p>}
+    {!brief && <dl>{project.notes.map(({ term, text }) => <div><dt>{term}</dt><dd>{text}</dd></div>)}</dl>}
+    {!brief && project.technologies && <p class="fine">{project.technologies.join(', ')}</p>}
     {project.context && <p class="fine">{project.context}</p>}
     {project.visibility === 'private' && <p class="fine">Private, so there is no public code or demo.</p>}
-    {project.links && (
+    {(brief || project.links) && (
       <p class="links">
-        {project.links.map(({ label, url }) => <a class="link" href={url} {...attrs(url)}>{label}<span class="sr-only"> for {project.name}</span></a>)}
+        {brief && <a class="link" href={`/projects#${project.id}`}>How it works<span class="sr-only">: {project.name}</span></a>}
+        {project.links?.map(({ label, url }) => <a class="link" href={url} {...attrs(url)}>{label}<span class="sr-only"> for {project.name}</span></a>)}
       </p>
     )}
   </div>

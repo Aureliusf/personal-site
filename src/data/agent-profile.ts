@@ -179,6 +179,23 @@ const projects: readonly EngineeringProject[] = [
 // Work on other people's projects, then small public repos. Kept apart from the main projects.
 const openSource: readonly OpenSourceProject[] = [
   {
+    name: 'Cua window sizing without a screenshot',
+    description:
+      'Made Cua, which lets AI agents use a computer, calculate the size of ordinary macOS windows instead of taking a screenshot to measure them. The median click went from 47.8 ms to 21.0 ms.',
+    evidence: [
+      'Timed 21 pairs of clicks on an M2 Pro, and compared both methods on seven windows: 37 to 41 ms for the screenshot, 12 to 13 ms for the math, with the same size every time',
+      'Kept the screenshot for windows the math can get wrong, such as those across two displays and Open or Save dialogs',
+      'The Cua team merged the change in a pull request of their own, and it shipped in Cua Driver 0.87.0. Another user had proposed the calculation in an earlier issue',
+    ],
+    technologies: ['Rust', 'macOS', 'Cua'],
+    links: [
+      { label: 'Read the post', url: '/posts/cua-window-size' },
+      { label: 'My pull request', url: 'https://github.com/trycua/cua/pull/10289' },
+      { label: 'Merged change', url: 'https://github.com/trycua/cua/pull/10390' },
+    ],
+    visibility: 'public',
+  },
+  {
     name: 'Hermes Agent headless OAuth diagnosis',
     description:
       'Diagnosed a stale-token bug that sent a noninteractive gateway into a browser callback flow, delaying startup by five minutes and causing callback-port collisions.',

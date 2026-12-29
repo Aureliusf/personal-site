@@ -30,6 +30,9 @@ const steps: Step[] = [
   { title: 'Merge', detail: 'Only when I say so', by: 'agents', col: 4 },
 ];
 
+/** The number on a step. A step with an alternative counts as two, as each has a box of its own. */
+const number = (i: number) => steps.slice(0, i).reduce((n, { or }) => n + (or ? 2 : 1), 1);
+
 type Point = [number, number];
 
 // Wide layout only. Coordinates match the 1024 x 470 grid set in the styles below.
@@ -92,9 +95,9 @@ const trails = [
     <ol>
       {steps.map(({ title, detail, by, col, or, back }, i) => (
         <li class:list={['step', by, or && 'split', back && 'returns']} style={`--col: ${col}; --delay: ${i * STEP_MS}ms`}>
-          {[{ title, detail }, ...(or ? [or] : [])].map((tile) => (
+          {[{ title, detail }, ...(or ? [or] : [])].map((tile, j) => (
             <div class="tile">
-              <span class="num" aria-hidden="true">{i + 1}</span>
+              <span class="num" aria-hidden="true">{number(i) + j}</span>
               <div>
                 <h2>{tile.title}</h2>
                 <p><span class="sr-only">{by === 'me' ? 'Me: ' : 'Agents: '}</span>{tile.detail}</p>

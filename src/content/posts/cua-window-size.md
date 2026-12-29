@@ -20,7 +20,7 @@ So I asked another agent to change it. It was December 24 and I still had a lot 
 </div>
 <div class="lane">
 <div class="label">After · Use bounds × scale<strong>21.0 ms</strong></div>
-<div class="track" style="grid-template-columns:1.359fr 14.065fr 5.534fr 26.891fr"><span></span><b>14.1 ms</b><span></span><em>26.9 ms saved</em></div>
+<div class="track" style="grid-template-columns:1.359fr 14.065fr 5.534fr 26.891fr"><span></span><b>14.1 ms</b><span></span><em>26.8 ms saved</em></div>
 <div class="phases"><span>Setup <b>1.4 ms</b></span><span>Calculate <b>14.1 ms</b></span><span>Delivery <b>5.5 ms</b></span></div>
 </div>
 </figure>
