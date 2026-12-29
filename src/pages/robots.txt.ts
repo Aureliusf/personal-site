@@ -8,6 +8,7 @@ Allow: /
 # ${absoluteUrl('/llms.txt')}
 # ${absoluteUrl('/llms-full.txt')}
 # ${absoluteUrl('/.well-known/agent-profile.json')}
+Agentmap: ${absoluteUrl('/.well-known/ai-catalog.json')}
 Sitemap: ${absoluteUrl('/sitemap.xml')}
 `;
 

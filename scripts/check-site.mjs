@@ -85,6 +85,7 @@ const feeds = {
   'llms.txt': sameSiteUrls,
   'llms-full.txt': sameSiteUrls,
   '.well-known/agent-profile.json': sameSiteUrls,
+  '.well-known/ai-catalog.json': sameSiteUrls,
 };
 
 for (const file of files) {
