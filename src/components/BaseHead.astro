@@ -64,6 +64,7 @@ const personSchema = {
 
   <link rel="alternate" type="text/plain" title="Agent-readable profile" href="/llms.txt" />
   <link rel="alternate" type="application/json" title="Structured agent profile" href="/.well-known/agent-profile.json" />
+  <link rel="ai-catalog" type="application/ai-catalog+json" href="/.well-known/ai-catalog.json" />
   <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
   
   <link rel="preload" href={sansLatin} as="font" type="font/woff2" crossorigin />

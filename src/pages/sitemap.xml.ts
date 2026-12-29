@@ -23,6 +23,7 @@ export async function GET() {
     '/llms.txt',
     '/llms-full.txt',
     '/.well-known/agent-profile.json',
+    '/.well-known/ai-catalog.json',
     '/rss.xml',
   ];
 
