@@ -1,0 +1,103 @@
+---
+// A small port where a line arrives at its heading on the home page: a ship and the crane that works it, in characters. It
+// stands above the heading, in the space between two sections. Decoration only. scripts/crane.mjs says how it moves.
+import { crane } from '../scripts/crane.mjs';
+
+interface Props {
+  /** Which of the four. */
+  n: number;
+}
+
+const { n } = Astro.props;
+---
+
+{[false, true].map((small) => (
+  <span class:list={['port', { small }]} data-crane={n} aria-hidden="true">{crane(n, 0, small).map((sheet) => <i set:text={sheet} />)}</span>
+))}
+
+<script>
+  import { crane } from '../scripts/crane.mjs';
+  import { beat } from '../scripts/page.mjs';
+
+  // Each runs while it is on screen, and stands as the page drew it for whoever asks for less motion.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), seen = new Set<HTMLElement>(), clocks = new Map<HTMLElement, number>();
+  let timer = 0, frame = 0, last = 0;
+  const draw = (port: HTMLElement, t: number) => crane(+port.dataset.crane!, t, port.classList.contains('small')).forEach((sheet, i) => {
+    const part = port.children[i];
+    if (part.textContent !== sheet) part.textContent = sheet;
+  });
+  // It moves by whole characters, so it changes in the frames in which the water does, and asks the browser for none of its own.
+  const next = () => { timer = window.setTimeout(() => { frame = requestAnimationFrame(tick); }, beat()); };
+  const tick = () => {
+    const now = performance.now(), gone = Math.min(0.2, (now - last) / 1000); last = now;
+    for (const port of seen) { const t = (clocks.get(port) ?? 0) + gone; clocks.set(port, t); draw(port, t); }
+    next();
+  };
+  const start = () => {
+    clearTimeout(timer); cancelAnimationFrame(frame);
+    if (calm.matches) for (const port of document.querySelectorAll<HTMLElement>('[data-crane]')) { clocks.set(port, 0); draw(port, 0); }
+    else if (seen.size && !document.hidden) { last = performance.now(); next(); }
+  };
+  const eye = new IntersectionObserver((entries) => { for (const { target, isIntersecting } of entries) seen[isIntersecting ? 'add' : 'delete'](target as HTMLElement); start(); });
+  for (const port of document.querySelectorAll('[data-crane]')) eye.observe(port);
+  calm.addEventListener('change', start);
+  document.addEventListener('visibilitychange', start);
+</script>
+
+<style>
+  /* --berth keeps the first ones clear of the line that comes down beside them. */
+  .port {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: var(--berth, 0rem);
+    display: grid;
+    font: 600 0.75rem/1 'Ioskeley Mono', var(--mono);
+    font-variant-ligatures: none;
+    letter-spacing: 0;
+    white-space: pre;
+    color: color-mix(in srgb, var(--text-muted) 80%, transparent);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .port.small {
+    display: none;
+  }
+
+  i {
+    grid-area: 1 / 1;
+    font-style: normal;
+  }
+
+  i:nth-child(2) {
+    color: var(--accent);
+  }
+
+  i:nth-child(3) {
+    color: var(--chart-warm);
+  }
+
+  @media (max-width: 40em) {
+    .port {
+      display: none;
+    }
+
+    .port.small {
+      display: grid;
+      bottom: calc(100% + 0.25rem);
+    }
+
+    /* Under the chart there is no room above the heading, so the first stands beside it. */
+    :global(section:nth-of-type(1)) > .port.small {
+      bottom: calc(100% - 1.125rem);
+      left: 9.75rem;
+    }
+  }
+
+  @media print {
+    .port,
+    .port.small {
+      display: none;
+    }
+  }
+</style>

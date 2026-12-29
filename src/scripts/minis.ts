@@ -1,4 +1,5 @@
 // The working half of the miniatures in Mini.astro. Each function takes one figure and wires it up.
+import { beat } from './page.mjs';
 import { GATEWAY, pointOn } from '../data/mini-geometry';
 import { SNAP, Spring, reducedMotion } from './spring';
 
@@ -13,9 +14,10 @@ function whileVisible(figure: Element, frame: (seconds: number) => void) {
   let last = 0;
   const loop = (now: number) => {
     if (!visible || document.hidden) return void (running = false);
-    frame(Math.min((now - last) / 1000, 0.05));
+    frame(Math.min((now - last) / 1000, 0.1));
     last = now;
-    requestAnimationFrame(loop);
+    // Thirty times a second is smooth for a dot, and every frame costs the browser a drawing of the whole figure.
+    setTimeout(() => requestAnimationFrame(loop), beat(30));
   };
   const start = () => {
     if (running || !visible || document.hidden) return;

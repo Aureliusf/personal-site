@@ -301,7 +301,7 @@ main {
 .sweep {
   --near: 0.6875rem;
   --step: clamp(3px, 0.45vw, 8px);
-  --thread: color-mix(in srgb, var(--accent) 55%, var(--bg-primary));
+  --thread: color-mix(in srgb, var(--accent) var(--ink, 55%), var(--bg-primary));
   --turn: 2.75rem;
 }
 
