@@ -43,7 +43,7 @@ export const listings: readonly Listing[] = [
     id: 'cua',
     name: 'Cua',
     title: 'Don’t take a screenshot to measure a window',
-    hint: 'Cua lets AI agents use a computer. They merged this in their own PR. Pick a window, and the shaded line decides it.',
+    hint: 'My AI agent kept taking screenshots of windows just to learn their size. Now Cua, the tool it uses, does the math instead. My median click went from 47.8 ms to 21.0 ms, and the Cua team merged the change.',
     language: 'Rust',
     repo: 'my PR to Cua',
     file: 'platform-macos/src/capture.rs',
@@ -75,7 +75,7 @@ export const listings: readonly Listing[] = [
         name: 'Ordinary window',
         runs: [1732, 1738, 1747, 1748, 1751, 1752, 1753, 1707, 1709, 1712],
         decides: 1712,
-        say: 'Bounds times the display’s scale gives its size. My median click went from 47.8 ms to 21.0 ms.',
+        say: 'Bounds times the display’s scale gives its size.',
         test: 'computed_frame_uses_the_scale_of_the_display_holding_the_window',
       },
       {
