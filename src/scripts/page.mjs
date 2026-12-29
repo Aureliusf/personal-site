@@ -22,8 +22,8 @@ export function depth(x, y) {
   return 1 - ease(away + (cloud(x / 74, y / 58) + 0.5 * cloud(x / 31 + 9, y / 27) - 0.75) * 0.75 * Math.min(1, away * 4));
 }
 
-/** Looks the page over. `place` is the box of the chart's first 100 units, `lines` the lines that the bars keep off. */
-export function survey(canvas, place, lines) {
+/** Looks the page over. `place` is the box of the chart's first 100 units. */
+export function survey(canvas, place) {
   const box = canvas.getBoundingClientRect(), zero = place.getBoundingClientRect(), unit = zero.width / 100, left = zero.left - box.left, top = zero.top - box.top;
   const here = (r) => r.width && r.height && r.bottom > box.top - 60 && r.top < box.bottom + 60, rects = [];
   const add = (r) => { if (here(r)) rects.push([r.left - box.left, r.top - box.top, r.right - box.left, r.bottom - box.top]); };
@@ -34,17 +34,16 @@ export function survey(canvas, place, lines) {
     range.selectNodeContents(node); for (const r of range.getClientRects()) add(r);
   }
   for (const thing of main.querySelectorAll('button, img, .tabs, .cases, .graph, .layout, .projects, [data-crane]')) add(thing.getBoundingClientRect());
-  const points = lines.flatMap((path) => {
-    const at = path.getScreenCTM(), long = path.getTotalLength(), n = Math.ceil(long * Math.max(Math.abs(at.a), Math.abs(at.d)) / 6);
-    return Array.from({ length: n + 1 }, (_, i) => { const p = path.getPointAtLength((long * i) / n).matrixTransform(at); return [p.x - box.left, p.y - box.top]; });
-  }).filter(([x, y]) => x > -20 && x < box.width + 20 && y > -20 && y < box.height + 20);
+
+  // A few bars may show between the lines of the code sample. Boats keep out of the whole of it.
+  // The box itself is as high as its longest sample, so only what shows counts.
+  const whole = [...main.querySelectorAll('.listing .panel > *')].filter((one) => one.checkVisibility({ visibilityProperty: true })).map((one) => one.getBoundingClientRect()).filter(here).map((r) => [r.left - box.left, r.top - box.top, r.right - box.left, r.bottom - box.top]);
 
   /** How far a point is from the nearest thing to read. */
   const clear = (x, y) => { let least = Infinity; for (const [a, b, c, d] of rects) least = Math.min(least, Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d))); return least; };
   /** How freely water stands beside words: nothing up close, all of it further off, with a frayed border between. */
   const tight = Math.min(1, Math.max(0.6, box.width / 1000)), loose = (x, y, from, over) => ease((clear(x, y) - from - cloud(x / 46 + 5, y / 38) * over * tight * 0.7) / (over * tight));
-  const offLines = (x, y, room) => { for (const [a, b] of points) if (Math.abs(a - x) < room && Math.abs(b - y) < room && Math.hypot(a - x, b - y) < room) return false; return true; };
-  return { wide: box.width, high: box.height, end: Math.min(box.width, document.documentElement.clientWidth), unit, left, top, rects, clear, loose, offLines, box, water: (x, y) => depth((x - left) / unit, (y - top) / unit) };
+  return { wide: box.width, high: box.height, end: Math.min(box.width, document.documentElement.clientWidth), unit, left, top, rects, whole, clear, loose, water: (x, y) => depth((x - left) / unit, (y - top) / unit) };
 }
 
 /** A picture of how strongly the land shows, to be used as its mask. */

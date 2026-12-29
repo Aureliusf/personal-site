@@ -90,13 +90,11 @@ const hours = Object.entries({
 <script>
   import { current, unpack, FASTER } from '../scripts/current.mjs';
   import { beat, dissolve, survey } from '../scripts/page.mjs';
-  import { sailor } from '../scripts/sail.mjs';
-  import { races } from '../scripts/regatta.mjs';
+  import { harbour } from '../scripts/harbour/index.mjs';
   import file from '../assets/tide.bin?url';
 
   const $ = <T extends Element>(what: string) => document.querySelector<T>(what)!;
   const canvas = $<HTMLCanvasElement>('canvas.tide'), chart = $<HTMLElement>('.chart'), place = $('.chart .place'), sheet = $<HTMLElement>('.sail'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const lines = [...document.querySelectorAll<SVGPathElement>('.turn path, .run path')];
   // A straight strand is a box, which the browser puts on whole pixels, and a bend is a curve, which it does not: every bend moves
   // over by that part of a pixel, so that the one runs on into the other.
   const join = () => {
@@ -106,7 +104,7 @@ const hours = Object.entries({
       part.style.translate = `${((whole(middle - 0.625) + whole(middle + 0.625)) / 2 - middle).toFixed(3)}px`;
     }
   };
-  const look = () => { join(); const page = survey(canvas, place, lines); chart.style.maskImage = dissolve(page); return page; };
+  const look = () => { join(); const page = survey(canvas, place); chart.style.maskImage = dissolve(page); return page; };
   let page = look();
 
   // The tide is fetched when the strip comes near, after the page itself. It runs while it is on screen, and stands
@@ -115,9 +113,8 @@ const hours = Object.entries({
     if (document.readyState !== 'complete') await new Promise((done) => addEventListener('load', done, { once: true }));
     const [answer] = await Promise.all([fetch(file), ...[600, 900].map((weight) => document.fonts.load(`${weight} 12px "Ioskeley Mono"`, '|'))]);
     const tides = await unpack(answer), water = current(canvas, tides), [{ still, moments }] = tides, height = ((still / moments) * 44714) / FASTER;
-    const boat = sailor($('.boat'), JSON.parse(sheet.dataset.lanes!), +sheet.dataset.start!, { bend: lines.filter((line) => line.closest('.turn')).at(-1), land: $('.land').getAttribute('d'), stones: $('.shore').getAttribute('d') });
-    const race = races(canvas, boat, water, calm, $('.land').getAttribute('d')!, $('.shore').getAttribute('d')!);
-    let seen = false, frame = 0, last = 0, nap = 0, t = height - 6, known = '', later = 0, hand: number[] | null = null, held: number[] | null = null;
+    const port = harbour({ canvas, sheet, water, calm, still: $<SVGSVGElement>('.boat'), lanes: JSON.parse(sheet.dataset.lanes!), pin: +sheet.dataset.start!, turns: [...document.querySelectorAll<SVGPathElement>('.turn path')], land: $('.land').getAttribute('d'), stones: $('.shore').getAttribute('d') });
+    let seen = false, frame = 0, last = 0, nap = 0, t = height - 6, known = '', later = 0, due = 0, hand: number[] | null = null, held: number[] | null = null;
     const pose = () => calm.matches ? height : t;
     const run = (now: number) => {
       const gone = Math.min(0.1, (now - last) / 1000); t += gone; last = now;
@@ -126,12 +123,10 @@ const hours = Object.entries({
         if (held && hand[2] - held[2] < 300 && hand[1] - top > -80 && hand[1] - top < page.high + 80) water.stir(held[0] - left, held[1] - top, hand[0] - left, hand[1] - top, Math.max(0.008, (hand[2] - held[2]) / 1000));
         held = hand;
       }
-      const { x, y, way, speed } = boat.step(gone); water.wake(x, y, way, speed, gone);
-      race.draw(gone);
-      water.draw(t, gone);
-      // Each frame costs the browser work, so it is asked for one only when it is due: fifteen a second, and thirty while there
-      // is a race.
-      nap = window.setTimeout(() => { frame = requestAnimationFrame(run); }, beat(race.busy() ? 30 : 15));
+      port.step(gone);
+      // The water moves fifteen times a second, and boats thirty while there is more than one, as each frame costs the browser work.
+      due += gone; if (due > 0.05) { water.draw(t, due); due = 0; }
+      nap = window.setTimeout(() => { frame = requestAnimationFrame(run); }, beat(port.busy() ? 30 : 15));
     };
     const start = () => {
       cancelAnimationFrame(frame); clearTimeout(nap);
@@ -139,7 +134,7 @@ const hours = Object.entries({
     };
     const measure = () => {
       page = look(); const now = JSON.stringify([page.wide, page.high, page.end, page.left, page.rects]);
-      if (now !== known) { known = now; boat.measure(page); water.measure(page); race.measure(page); water.draw(pose()); }
+      if (now !== known) { known = now; water.measure(page); port.measure(page); water.draw(pose()); }
     };
     measure();
     const again = () => { clearTimeout(later); later = window.setTimeout(measure, 100); }, eye = new ResizeObserver(again);
@@ -151,6 +146,7 @@ const hours = Object.entries({
     new MutationObserver(() => requestAnimationFrame(() => water.draw(pose()))).observe(document.documentElement, { attributeFilter: ['data-theme', 'data-moment'] });
     calm.addEventListener('change', start);
 
+    // A hand in the water stirs it.
     addEventListener('pointermove', (event) => { if (!calm.matches) hand = [event.clientX, event.clientY, event.timeStamp]; }, { passive: true });
     addEventListener('pointercancel', () => { hand = held = null; }, { passive: true });
   };
@@ -172,8 +168,8 @@ const hours = Object.entries({
 
   .sweep {
     left: calc(var(--col, 0) * (100% + var(--aisle, 0rem)) / var(--cols) - var(--near) - var(--at) * var(--step) + 0.625px - 2px);
-    /* On the water a line is only a trace. It gains its full weight as it turns down, where a strand takes it over. */
-    mask-image: linear-gradient(to left, transparent, rgb(0 0 0 / 0.5) min(38vw, 60%) calc(100% - var(--bend) * 1.5), #000 calc(100% - var(--bend) * 0.15));
+    /* On the water, with the current running under it, a line is thinner than ashore. It gains its full weight as it turns down, where a strand takes it over. */
+    mask-image: linear-gradient(to left, transparent, rgb(0 0 0 / 0.9) min(38vw, 60%) calc(100% - var(--bend) * 1.5), #000 calc(100% - var(--bend) * 0.15));
   }
 
   /* The chart and its water reach past the strip, up and down, behind the page. They have no frame: page.mjs makes the mask they

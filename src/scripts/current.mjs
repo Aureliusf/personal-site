@@ -63,7 +63,7 @@ export function current(canvas, tides) {
       // Away from the chart there are fewer bars, and paler ones, and none where the current was not worked out.
       const much = page.water(x, y) * ease((ux + 525) / 130); if (much < 0.02 || chance(c, r) > much * 1.25) continue;
       const room = page.clear(x, y); if (room < pitch * 0.85) continue;
-      const near = page.loose(x, y, 4, 60); if (chance(r + 40, c) > 0.12 + near * 1.1 || !page.offLines(x, y, pitch * 0.66)) continue;
+      const near = page.loose(x, y, 4, 60); if (chance(r + 40, c) > 0.12 + near * 1.1) continue;
       let shares; const tide = tides.find((one) => (shares = round(one, ux, uy))); if (!tide) continue;
       grid[r * cols + c] = bars.length;
       bars.push({ x, y, tide, shares, seen: (0.3 + 0.7 * much) * (0.45 + 0.55 * near), light: 0, u: 0, v: 0, du: 0, dv: 0, ink: 0, bar: -1, shade: -1 });
@@ -79,6 +79,8 @@ export function current(canvas, tides) {
       const dx = bar.x - x, dy = bar.y - y, near = 1 - (dx * dx + dy * dy) / (room * room); if (near > 0) give(bar, near * near, dx, dy);
     }
   };
+  /** The current at a point of the page, in pixels a second. Nothing where there is no water. */
+  const at = (x, y) => { let near; const tide = tides.find((one) => (near = round(one, (x - left) / unit, (y - top) / unit))), by = (FASTER * MORE * unit) / METRES; return tide && [flowing(tide, near, 0) * by, flowing(tide, near, 1) * by]; };
   /** Takes a thing along with the water for `gone` seconds. False when it has left the water. */
   const carry = (thing, gone) => {
     const ux = (thing.x - left) / unit, uy = (thing.y - top) / unit, by = ((FASTER * MORE * unit) / METRES) * gone; let near;
@@ -96,7 +98,7 @@ export function current(canvas, tides) {
   };
 
   /** Disturbed water: it goes with the current and settles as it does. `turn` makes it curl back at its sides. */
-  const disturb = (x, y, u, v, room, life, turn = 0) => { stirred.push({ x, y, u, v, room, life, turn, age: 0 }); if (stirred.length > 90) stirred.shift(); };
+  const disturb = (x, y, u, v, room, life, turn = 0) => { stirred.push({ x, y, u, v, room, life, turn, age: 0 }); if (stirred.length > 140) stirred.shift(); };
   /** A hand goes through the water from one point to the next. */
   const stir = (ax, ay, bx, by, time) => {
     const long = Math.hypot(bx - ax, by - ay); if (long < 1) return;
@@ -105,12 +107,11 @@ export function current(canvas, tides) {
   };
   /** A touch pushes the water away on all sides. */
   const ring = (x, y) => { for (let k = 0; k < 8; k++) { const [cos, sin] = [Math.cos(k * EIGHTH), Math.sin(k * EIGHTH)]; disturb(x + cos * 30, y + sin * 30, cos * HAND, sin * HAND, 32, 1.6); } };
-  /** The boat parts the water at its stern. */
-  let since = 0;
-  const wake = (x, y, way, speed, gone) => {
-    since += gone * Math.min(2, speed / 10); if (since < 0.3) return; since = 0;
-    const [cos, sin] = [Math.cos(way), Math.sin(way)];
-    for (const side of [-1, 1]) disturb(x - cos * 9 - sin * side * 11, y - sin * 9 + cos * side * 11, HULL * (cos * 0.5 - sin * side), HULL * (sin * 0.5 + cos * side), 26, 2.6);
+  /** A boat parts the water at its stern. */
+  const wake = (boat, gone) => {
+    const { x, y, way, speed, long } = boat; boat.since = (boat.since ?? 0) + gone * Math.min(2, speed / 10); if (boat.since < 0.34) return; boat.since = 0;
+    const [cos, sin] = [Math.cos(way), Math.sin(way)], back = long / 2;
+    for (const side of [-1, 1]) disturb(x - cos * back - sin * side * 11, y - sin * back + cos * side * 11, HULL * (cos * 0.5 - sin * side), HULL * (sin * 0.5 + cos * side), 26, 2.6);
   };
 
   /** Every bar in every ink, once, to be stamped from there. */
@@ -178,5 +179,5 @@ export function current(canvas, tides) {
     }
     pen.globalAlpha = 1;
   };
-  return { measure, draw, stir, ring, wake, carry, count: () => bars.length };
+  return { measure, draw, stir, ring, wake, carry, at };
 }

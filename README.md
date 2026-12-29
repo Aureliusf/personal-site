@@ -88,7 +88,9 @@ the result into `src/assets/tide.bin`, which `src/scripts/current.mjs` plays 480
 model, checked against NOAA's current predictions, and not a forecast.
 
 The water runs on behind the page. `src/scripts/page.mjs` measures the words and thins the water out around them, so new text
-needs nothing done. `src/scripts/sail.mjs` sails the boat to the first section's port, and to wherever open water is clicked.
+needs nothing done. `src/scripts/harbour/` holds the boats. One sails to the first section's port and back. A click on open water
+brings another, of nine kinds in turn, and a double click drops a buoy: three or more in quick succession start a regatta. Ships
+keep to the lanes, and everything smaller keeps clear of them.
 Every movement of the water is the computed current: the bars lie along it, and patches of light drift
 with it as floats would. `MORE` in `src/scripts/current.mjs` multiplies it, the same everywhere. Only the boat and the hand
 disturb it, and the current carries that off too.
