@@ -1,6 +1,8 @@
 // The code on the home page. Every line is copied from a public repo at the commit in `url`, with
 // its real line number. `runs` lists the lines that execute in each case, in order.
 // To change an excerpt, copy it again from the file. Do not edit the text here.
+// The tallest listing holds the space for all of them, so keep them about as long as each other:
+// one that is longer opens a gap under the rest.
 
 type Line = readonly [number: number, text: string] | null;
 
@@ -41,7 +43,7 @@ export const listings: readonly Listing[] = [
     id: 'cua',
     name: 'Cua',
     title: 'Don’t take a screenshot to measure a window',
-    hint: 'Cua merged this in their own PR. Pick a window, and the shaded line decides it.',
+    hint: 'Cua lets AI agents use a computer. They merged this in their own PR. Pick a window, and the shaded line decides it.',
     language: 'Rust',
     repo: 'my PR to Cua',
     file: 'platform-macos/src/capture.rs',
@@ -108,25 +110,19 @@ export const listings: readonly Listing[] = [
       [88, "if not _is_langfuse_enabled():"],
       [89, "    return func(*f_args, **f_kwargs)"],
       [90, ""],
-      [91, "if decorate_failed:"],
-      [92, "    return func(*f_args, **f_kwargs)"],
-      [93, ""],
+      null,
       [94, "if decorated_func is None:"],
       [95, "    with decorate_lock:"],
       [96, "        if decorated_func is None and not decorate_failed:"],
       [97, "            try:"],
       [98, "                decorated = langfuse_observe("],
-      [99, "                    name=name,"],
-      [100, "                    as_type=as_type,"],
-      [101, "                    **kwargs,"],
+      null,
       [102, "                )(func)"],
       [103, "                decorated_func = cast(Callable[P, R], decorated)"],
       [104, "            except Exception:"],
       [105, "                decorate_failed = True"],
       [106, "                logging.getLogger(__name__).warning("],
-      [107, "                    \"Langfuse observe decorator failed to initialize; proceeding without observation.\","],
-      [108, "                    exc_info=True,"],
-      [109, "                )"],
+      null,
       [110, "                return func(*f_args, **f_kwargs)"],
       [111, ""],
       [112, "if decorated_func is None:"],
@@ -138,7 +134,7 @@ export const listings: readonly Listing[] = [
       {
         id: 'first',
         name: 'First call',
-        runs: [88, 91, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 112, 115],
+        runs: [88, 94, 95, 96, 97, 98, 102, 103, 112, 115],
         decides: 96,
         say: 'Wraps the function once, under a lock, and keeps the wrapped version for every later call.',
         test: 'test_observe_decorates_once_and_preserves_call',
@@ -146,7 +142,7 @@ export const listings: readonly Listing[] = [
       {
         id: 'threads',
         name: 'Two threads',
-        runs: [88, 91, 94, 95, 96, 112, 115],
+        runs: [88, 94, 95, 96, 112, 115],
         decides: 96,
         say: 'The second thread waits for the lock, checks again, and finds the work already done.',
         test: 'test_observe_thread_safe_single_decoration',
@@ -154,7 +150,7 @@ export const listings: readonly Listing[] = [
       {
         id: 'fails',
         name: 'Tracing fails',
-        runs: [88, 91, 94, 95, 96, 97, 98, 99, 100, 101, 104, 105, 106, 107, 108, 110],
+        runs: [88, 94, 95, 96, 97, 98, 102, 104, 105, 106, 110],
         decides: 104,
         say: 'Logs a warning, runs the agent’s function anyway, and doesn’t try to wrap it again.',
       },

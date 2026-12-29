@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import Crane from '../components/Crane.astro';
 import Ridges from '../components/Ridges.astro';
 import Strand from '../components/Strand.astro';
 import Listing from '../components/Listing.astro';
@@ -25,7 +26,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
     <div class="who">
       <h1>I’m Aurelio Florez, a software engineer in Miami. <span>I build infrastructure, tools and evals for AI agents.</span></h1>
       <p>
-        I run a homelab where five agents share one gateway, and I debug the open-source software I depend on.
+        I run a homelab where five agents share one gateway, and I debug the open-source software I depend on. <span>I ship, and I sail too.</span>
       </p>
       <div class="contact">
         <span class="mail">
@@ -46,11 +47,13 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
     <Ridges />
     <section>
       <Strand />
+      <Crane n={0} />
       <OpenSource />
     </section>
 
     <section>
       <Strand />
+      <Crane n={1} />
       <div class="section-head"><h2>Projects</h2><a class="link" href="/projects">Projects in detail</a></div>
       <div class="projects">
         {projects.map((project, i) => (
@@ -68,6 +71,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
 
     <section>
       <Strand />
+      <Crane n={2} />
       <PostList posts={posts} class="brief">
         <div class="section-head"><h2>Writing</h2><a class="link" href="/archives">All writing</a></div>
       </PostList>
@@ -75,6 +79,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
 
     <section class="band">
       <Strand />
+      <Crane n={3} />
       <div class="section-head"><h2>Experience</h2><a class="link" href="/about">More about me</a></div>
       <div>
       <p class="next">I study computer science at FIU and I’m open to AI, backend, infrastructure and forward-deployed roles.</p>
@@ -114,6 +119,8 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
 <style>
   /* What comes after the code. The strands cross the space above it, then follow the margins. */
   .sheet {
+    /* The lines are quieter here than on other pages. */
+    --ink: 28%;
     --cols: 1;
     --between: 6.5rem;
     --drop: 11.5rem;
@@ -130,7 +137,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
     --rise: var(--between);
   }
 
-  .sheet > section:nth-of-type(1) { --at: 1; --more: 3; --rise: 2rem; }
+  .sheet > section:nth-of-type(1) { --at: 1; --more: 3; --rise: 2rem; --berth: 2.5rem; }
   .sheet > section:nth-of-type(2) { --at: 2; --more: 2; }
   .sheet > section:nth-of-type(3) { --at: 3; --more: 1; }
   .sheet > section:nth-of-type(4) { --at: 4; }
@@ -162,6 +169,11 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
     max-width: 34rem;
     margin-top: 1.5rem;
     color: var(--text-secondary);
+  }
+
+  /* The last sentence stays on one line. */
+  .who p span {
+    white-space: nowrap;
   }
 
   .contact {
@@ -388,6 +400,10 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
   }
 
   @media (min-width: 60em) {
+    .who p span {
+      display: block;
+    }
+
     .intro {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       gap: 4rem;
@@ -456,7 +472,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
     }
 
     .sheet > section:nth-of-type(1) { --more: 1; }
-    .sheet > section:nth-of-type(2) { --at: 1; --more: 1; --rise: 2rem; }
+    .sheet > section:nth-of-type(2) { --at: 1; --more: 1; --rise: 2rem; --berth: 2.5rem; }
     .sheet > section:nth-of-type(3) { --at: 2; --more: 0; }
     .sheet > section:nth-of-type(4) { --at: 2; }
   }
@@ -478,6 +494,6 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
     }
 
     .sheet > section:nth-of-type(-n + 2) { grid-row: span 2; --more: 0; }
-    .sheet > section:nth-of-type(3) { --at: 1; --more: 1; --rise: 2rem; }
+    .sheet > section:nth-of-type(3) { --at: 1; --more: 1; --rise: 2rem; --berth: 2.5rem; }
   }
 </style>
