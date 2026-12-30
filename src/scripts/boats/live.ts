@@ -1,6 +1,6 @@
 // Runs the scene on the About page. It loads once the page has settled, only when the picture is on
-// screen, and stops whenever nobody can see it. With reduced motion, a data saver, no WebGL or a lost
-// graphics context, the still underneath stays.
+// screen, and stops whenever nobody can see it. With reduced motion, a data saver, no graphics hardware, a
+// machine too slow to keep it sharp or a lost graphics context, the still underneath stays.
 import { lightAt } from './sun.mjs';
 import { FRAMES } from './frame';
 import type { Scene } from './scene';
@@ -15,6 +15,8 @@ let seen = false;
 let frame = 0, last = 0, time = 0, slow = 0;
 /** Share of full resolution, lowered on slow machines. */
 let quality = 1;
+/** Fewest canvas pixels across one CSS pixel. Coarser than that, the still looks better. */
+const COARSEST = 0.6;
 let light = lightAt(new Date()), lit = 0;
 let shape = FRAMES[0];
 
@@ -38,13 +40,22 @@ function tick(stamp: number) {
   last = stamp;
   time += Math.min(gap, 100) / 1000;
   // Step the resolution down when frames keep arriving late, and sooner when they are very late.
-  slow = Math.max(0, slow + (gap > 26 ? Math.min(6, gap / 26) : -0.5));
-  if (slow > 24 && quality > 0.4) {
+  // 30 a second is on time: browsers hold to that when saving power, at any resolution.
+  slow = Math.max(0, slow + (gap > 40 ? Math.min(6, gap / 26) : -0.5));
+  if (slow > 24) {
+    if (canvas.width * 0.75 < COARSEST * canvas.clientWidth) return stop();
     quality *= 0.75;
     slow = 0;
     resize();
   }
   draw();
+}
+
+/** Back to the still, for good. */
+function stop() {
+  state = 'off';
+  cancelAnimationFrame(frame);
+  delete canvas.dataset.live;
 }
 
 /** Starts, stops or loads, whichever the moment calls for. */
@@ -81,17 +92,10 @@ async function load() {
     scene = createScene(canvas, clouds, coast);
     clouds.close();
     coast.close();
-    if (!scene) throw new Error('no scene');
+    if (!scene || scene.software()) throw new Error('no graphics hardware');
     // Compile and draw once out of sight, then fade in.
-    const before = performance.now();
     draw();
     scene.finish();
-    // No graphics hardware: start small rather than stutter down to it.
-    if (scene.software() || performance.now() - before > 1500) {
-      quality = 0.5;
-      resize();
-      draw();
-    }
     if (state === 'loading') state = 'ready';
   } catch {
     state = 'off';
@@ -99,11 +103,7 @@ async function load() {
   run();
 }
 
-canvas.addEventListener('webglcontextlost', () => {
-  state = 'off';
-  cancelAnimationFrame(frame);
-  delete canvas.dataset.live;
-});
+canvas.addEventListener('webglcontextlost', stop);
 new ResizeObserver(() => {
   if (state !== 'ready') return;
   resize();

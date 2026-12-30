@@ -63,7 +63,8 @@ export function createScene(canvas: HTMLCanvasElement, clouds: TexImageSource, c
   return {
     /** Wait for the picture. */
     finish: () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)),
-    software: () => /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(gl.RENDERER))),
+    /** Chrome names the renderer only through the extension, Firefox only without it. */
+    software: () => /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER))),
     draw({ alt, rising, day, time, moonPhase }: Moment, frame: Frame) {
       const { width, height } = canvas;
       const unit = width / frame.width, look = lookAt(alt, rising), usesSun = alt > -9;
