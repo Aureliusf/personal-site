@@ -23,20 +23,20 @@ const socials = [
 <div class="sheet">
 <div class="top">
   <div class="picture"><Boats /></div>
-  <div class="words">
+  <div class="lead">
     <h1 class="page-title">About me</h1>
-    <div class="bio">
-      <p>I’m a software engineer who builds infrastructure, tools and evals for AI agents.</p>
-      <p>
-        I like agents that do bounded, reversible work, and I like knowing how a system fails before I trust it. Outside
-        work I run a NixOS homelab and debug the open-source tools I depend on.
-      </p>
-      <p>
-        I want to work close to users and own the path from an unclear problem through architecture, deployment, and
-        handoff. I’m heading toward AI, backend, infrastructure, and forward-deployed engineering roles where that range is
-        useful. <a class="link" href={`mailto:${profile.email}`}>Let’s talk</a> if that sounds like the kind of engineer your team needs.
-      </p>
-    </div>
+    <p>I’m a software engineer who builds infrastructure, tools and evals for AI agents.</p>
+  </div>
+  <div class="rest">
+    <p>
+      I like agents that do bounded, reversible work, and I like knowing how a system fails before I trust it. Outside
+      work I run a NixOS homelab and debug the open-source tools I depend on.
+    </p>
+    <p>
+      I want to work close to users and own the path from an unclear problem through architecture, deployment, and
+      handoff. I’m heading toward AI, backend, infrastructure, and forward-deployed engineering roles where that range is
+      useful. <a class="link" href={`mailto:${profile.email}`}>Let’s talk</a> if that sounds like the kind of engineer your team needs.
+    </p>
   </div>
   <div class="reach">
     <h2>Contact</h2>
@@ -82,18 +82,49 @@ const socials = [
 </div>
 
 <style>
-  .bio {
+  /* The picture stands closer to the header than words would. */
+  .sheet {
+    margin-top: -3.75rem;
+  }
+
+  .top {
     display: grid;
-    gap: 1.125rem;
-    max-width: 38rem;
-    margin-top: 1.5rem;
-    font-size: 1.125rem;
-    line-height: 1.65;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+
+  /* From one edge of the window to the other, behind the first words. --unit comes from Boats.astro. */
+  .picture {
+    grid-area: 1 / 1;
+    z-index: -1;
+    margin-inline: calc(50% - 50vw);
+  }
+
+  /* White at any hour and in both themes. */
+  .lead {
+    --text-primary: #fff;
+    --text-secondary: rgb(255 255 255 / 0.93);
+    grid-area: 1 / 1;
+    padding: 1.75rem 0 calc(0.72 * var(--unit));
+    color: var(--text-primary);
+  }
+
+  .lead p {
+    margin-top: 1.25rem;
     color: var(--text-secondary);
   }
 
-  .picture {
-    margin-bottom: 2.25rem;
+  .rest {
+    display: grid;
+    align-content: start;
+    gap: 1.125rem;
+    margin-top: 2.25rem;
+    color: var(--text-secondary);
+  }
+
+  .lead,
+  .rest {
+    max-width: 38rem;
   }
 
   .reach {
@@ -184,6 +215,10 @@ const socials = [
   }
 
   @media (max-width: 40em) {
+    .sheet {
+      margin-top: -2.5rem;
+    }
+
     section {
       margin-top: 4rem;
     }
@@ -199,41 +234,50 @@ const socials = [
   }
 
   @media (min-width: 60em) {
-    .top {
-      display: grid;
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      grid-template-rows: auto 1fr;
-      gap: 2.5rem 4rem;
+    .sheet {
+      margin-top: -3rem;
     }
 
-    .words {
-      grid-row: span 2;
+    .top {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      column-gap: 4rem;
+      font-size: 1.125rem;
+      line-height: 1.65;
+    }
+
+    .picture,
+    .lead {
+      grid-column: 1 / -1;
     }
 
     .picture {
-      grid-area: 1 / 2;
-      margin-bottom: 0;
+      min-height: var(--unit);
     }
 
+    .lead {
+      padding: calc(0.12 * var(--unit)) 0 0;
+      font-size: 1.25rem;
+      line-height: 1.55;
+    }
+
+    .lead p {
+      max-width: 27rem;
+    }
+
+    .rest,
     .reach {
-      margin-top: 0;
+      margin-top: 3.25rem;
     }
   }
 
-  /* Room for the contact details beside the picture. */
-  @media (min-width: 110em) and (max-width: 199.99em) {
+  @media (min-width: 110em) {
     .top {
-      grid-template-columns: minmax(0, 38rem) minmax(0, 44rem) minmax(0, 20rem);
-      grid-template-rows: auto;
-      justify-content: space-between;
-    }
-
-    .words {
-      grid-row: auto;
+      grid-template-columns: 38rem minmax(0, 1fr);
+      column-gap: 8rem;
     }
   }
 
-  /* Two columns under the introduction, then three with the introduction as the first. */
+  /* Two columns under the introduction, then three. */
   @media (min-width: 150em) {
     .sheet {
       display: grid;
@@ -258,22 +302,21 @@ const socials = [
 
   @media (min-width: 200em) {
     .sheet {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 4fr);
+      grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 4fr);
       grid-template-rows: auto 1fr;
       column-gap: 6rem;
     }
+  }
 
-    .top {
-      display: block;
-      grid-area: 1 / 1 / 3 / 2;
-    }
-
+  @media print {
     .picture {
-      margin-bottom: 2.5rem;
+      display: none;
     }
 
-    .reach {
-      margin-top: 3.5rem;
+    .lead {
+      --text-primary: #000;
+      --text-secondary: #222;
+      padding-block: 0;
     }
   }
 </style>

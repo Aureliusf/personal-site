@@ -5,17 +5,14 @@
 // The world is in metres: x right, y up, z away from us, with the eye 1.5 m above the sea.
 // Everything is worked out from the time alone, so any moment can be drawn on its own.
 import type { Look } from './palette';
+import type { Frame } from './frame';
 
 export interface View {
-  aspect: number;
-  /** Horizon, in picture heights from the bottom. */
-  hy: number;
+  frame: Frame;
   time: number;
   /** Direction of the sun or moon, seen from the boats. */
   lamp: number[];
   look: Look;
-  /** Where the coast stands: centre in picture heights, and scale across and up. */
-  coast: [number, number, number];
   /** How dark it is, 0 to 1. Lanterns and windows come on. */
   dark: number;
 }
@@ -225,15 +222,14 @@ interface Course {
   marks: [number, number][];
 }
 
-/** `w` is how much of the course the picture shows across, in metres for every metre away. */
-function course(w: number, near: number, far: number): Course {
-  // Corners: share of the screen's width from the middle, and distance.
-  const x = (share: number, z: number): [number, number] => {
+function course({ near: close, far: along, middle }: Frame, near: number, far: number): Course {
+  // Corners: share of the way across from the middle, and distance.
+  const x = (share: number, [left, right]: [number, number], z: number): [number, number] => {
     // A whole boat with its boom out has to fit between the course and the edge of the picture.
-    const most = max(0.5, (w * z) / 2 - ROOM);
-    return [max(-most, min(most, share * w * z)), z];
+    const w = (right - left) / FOCAL, most = max(0.5, (w * z) / 2 - ROOM);
+    return [max(-most, min(most, share * w * z)) + (((left + right) / 2 - middle) / FOCAL) * z, z];
   };
-  const corners = [x(-0.52, near), x(0.3, near * 1.03), x(0.36, far * 0.94), x(-0.32, far)];
+  const corners = [x(-0.52, close, near), x(0.3, close, near * 1.03), x(0.36, along, far * 0.94), x(-0.32, along, far)];
   const radius = [2.4, 1.7, 2.4, 1.8];
   const path: [number, number][] = [], marks: [number, number][] = [];
   corners.forEach((c, i) => {
@@ -341,8 +337,8 @@ uniform vec4 place;   // x, z, forward x, forward z
 uniform vec4 trim;    // boom, belly, heel, pitch
 uniform vec3 crew;    // kid's side, bob, size
 uniform vec3 stripe, vest;
-uniform vec4 frame;   // aspect, horizon, bottom of the band, mirror
-uniform float focal;
+uniform vec4 frame;   // width, horizon, bottom of the band, mirror
+uniform float focal, middle;
 out vec3 world, normal, colour;
 out vec2 uv;
 flat out float kind;
@@ -383,7 +379,7 @@ void main() {
   }
   world = p; normal = n;
   float y = p.y * frame.w;
-  vec2 screen = vec2(focal * p.x * 2. / frame.x, ((frame.y - frame.z) * p.z + focal * (y - ${EYE.toFixed(1)})) / ${BAND.toFixed(2)} * 2. - p.z);
+  vec2 screen = vec2(focal * p.x * 2. / frame.x + middle * p.z, ((frame.y - frame.z) * p.z + focal * (y - ${EYE.toFixed(1)})) / ${BAND.toFixed(2)} * 2. - p.z);
   gl_Position = vec4(screen, (p.z - 6.) * 400. / 394. * 2. - p.z, p.z);
 }`;
 
@@ -534,7 +530,7 @@ export function createFleet(gl: WebGL2RenderingContext, build: (vertex: string, 
 
   const picture = gl.createTexture(), drawn = gl.createFramebuffer(), solved = gl.createFramebuffer();
   const colour = gl.createRenderbuffer(), depth = gl.createRenderbuffer();
-  let width = 0, height = 0, plan: Course | null = null, planned = 0;
+  let width = 0, height = 0, plan: Course | null = null, planned: Frame | null = null;
   function resize(w: number, h: number) {
     if (w === width && h === height) return;
     [width, height] = [w, h];
@@ -555,10 +551,10 @@ export function createFleet(gl: WebGL2RenderingContext, build: (vertex: string, 
 
   /** Draws into the texture bound to unit 1. */
   return function draw(view: View, w: number, screen: number) {
-    const { aspect, time, look } = view;
+    const { frame, time, look } = view;
     gl.activeTexture(gl.TEXTURE1);
     resize(w, Math.round(screen * BAND));
-    if (aspect !== planned) [plan, planned] = [course(aspect / FOCAL, NEAR, FAR), aspect];
+    if (frame !== planned) [plan, planned] = [course(frame, NEAR, FAR), frame];
     const c = plan!, count = TEAM.length;
     const fleet = Array.from({ length: count }, (_, i) => sail(c, i, count, time)).map((b, i) => ({ ...b, i })).sort((a, b) => b.z - a.z);
 
@@ -583,8 +579,8 @@ export function createFleet(gl: WebGL2RenderingContext, build: (vertex: string, 
       for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) add([x + u * r, y + v * r, z], colour, KIND.lamp, u, v);
     };
     if (view.dark > 0.02) {
-      const z = 300, [cx, across, up] = view.coast;
-      WINDOWS.forEach(([x, h], i) => glow(((cx - aspect / 2 + x * across) * z) / FOCAL, EYE + ((h * up) * z) / FOCAL, z, (0.011 * z) / FOCAL, view.dark * (0.55 + 0.45 * ((i * 0.618) % 1))));
+      const z = 300, [cx, scale] = frame.coast;
+      WINDOWS.forEach(([x, h], i) => glow(((cx - frame.middle + x * scale) * z) / FOCAL, EYE + (h * scale * z) / FOCAL, z, (0.011 * z) / FOCAL, view.dark * (0.55 + 0.45 * ((i * 0.618) % 1))));
       for (const b of fleet) glow(b.x + b.fx * MAST + b.heel * b.fz * 2.7, 2.72 + b.bob, b.z + b.fz * MAST - b.heel * b.fx * 2.7 - 0.1, 0.5, view.dark);
     }
     const lamps = data.length / FLOATS - wakes;
@@ -597,6 +593,7 @@ export function createFleet(gl: WebGL2RenderingContext, build: (vertex: string, 
     gl.bindTexture(gl.TEXTURE_2D, sheet);
     gl.uniform1i(at('numbers'), 1);
     gl.uniform1f(at('focal'), FOCAL);
+    gl.uniform1f(at('middle'), (2 * frame.middle) / frame.width - 1);
     gl.uniform1f(at('power'), look.power);
     gl.uniform1f(at('time'), time);
     gl.uniform1f(at('dark'), view.dark);
@@ -609,7 +606,7 @@ export function createFleet(gl: WebGL2RenderingContext, build: (vertex: string, 
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const mirror of [1, -1]) {
       gl.viewport(0, mirror > 0 ? height : 0, width, height);
-      gl.uniform4f(at('frame'), aspect, view.hy, view.hy - (mirror > 0 ? LOW : BAND), mirror);
+      gl.uniform4f(at('frame'), frame.width, frame.horizon, frame.horizon - (mirror > 0 ? LOW : BAND), mirror);
       if (mirror > 0) {
         gl.bindVertexArray(loose.vao);
         gl.drawArrays(gl.TRIANGLES, 0, wakes);

@@ -1,8 +1,8 @@
-// Renders static/boats/<moment>.webp from the live scene: what About shows before the scene loads, with
-// reduced motion and without WebGL. Run it again after changing anything in src/scripts/boats.
+// Renders static/boats/<moment>-<width>.webp from the live scene, one for each frame in src/scripts/boats/frame.ts:
+// what About shows before the scene loads, with reduced motion and without WebGL. Run it again after changing anything in src/scripts/boats.
 //
 // Usage: CHROMIUM=/path/to/chromium PUPPETEER=/path/to/puppeteer-core node scripts/boats/stills.mjs
-//   [--out=dir] [--size=1344x1008] [--time=0,10,20] [--only=noon,dusk]
+//   [--out=dir] [--time=0,10,20] [--only=noon,dusk] [--frames=390,1440]
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -13,9 +13,10 @@ import sharp from 'sharp';
 const { default: puppeteer } = await import(createRequire(import.meta.url).resolve(process.env.PUPPETEER ?? 'puppeteer-core'));
 const flag = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const out = flag('out') ?? 'static/boats';
-const [width, height] = (flag('size') ?? '1344x1008').split('x').map(Number);
 const times = flag('time')?.split(',').map(Number) ?? [null];
-const only = flag('only')?.split(',');
+const only = flag('only')?.split(','), frames = flag('frames')?.split(',').map(Number);
+/** Width of each still in pixels, by the width of window it is for. Phones have two or three to a point. */
+const WIDTHS = { 390: 960, 768: 1280, 1024: 1536, 1440: 1920, 1920: 2240, 2560: 2560 };
 
 // Height of the sun, climbing or not, share of the day gone.
 const MOMENTS = {
@@ -28,7 +29,7 @@ const MOMENTS = {
 };
 
 const { outputFiles } = await esbuild.build({
-  stdin: { contents: `export { createScene, OPENING } from './src/scripts/boats/scene.ts'`, resolveDir: process.cwd() },
+  stdin: { contents: `export { createScene, OPENING } from './src/scripts/boats/scene.ts'; export { FRAMES } from './src/scripts/boats/frame.ts'`, resolveDir: process.cwd() },
   bundle: true, write: false, format: 'iife', globalName: 'boats',
 });
 const face = 'node_modules/@fontsource-variable/reddit-sans/files/reddit-sans-latin-wght-normal.woff2';
@@ -48,8 +49,8 @@ const tab = await browser.newPage();
 tab.on('console', (m) => console.log(m.text()));
 tab.on('pageerror', (e) => console.log(e.message));
 await tab.goto(`http://127.0.0.1:${server.address().port}/`);
-for (const [moment, sun] of Object.entries(MOMENTS).filter(([m]) => !only || only.includes(m))) for (const at of times) {
-  const url = await tab.evaluate(async (w, h, [alt, rising, day], time) => {
+for (const [moment, sun] of Object.entries(MOMENTS).filter(([m]) => !only || only.includes(m))) for (const [name, width] of Object.entries(WIDTHS).filter(([n]) => !frames || frames.includes(Number(n)))) for (const at of times) {
+  const url = await tab.evaluate(async (name, w, [alt, rising, day], time) => {
     if (!window.live) {
       await document.fonts.load('700 92px "Reddit Sans Variable"');
       const images = await Promise.all(['/clouds.webp', '/coast.webp'].map(async (src) => {
@@ -57,13 +58,15 @@ for (const [moment, sun] of Object.entries(MOMENTS).filter(([m]) => !only || onl
         await image.decode();
         return image;
       }));
-      const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      const canvas = document.createElement('canvas');
       window.live = { canvas, scene: boats.createScene(canvas, ...images) };
     }
-    window.live.scene.draw({ alt, rising, day, time: time ?? boats.OPENING, moonPhase: 0.36 });
+    const frame = boats.FRAMES.find((one) => one.name === name);
+    Object.assign(window.live.canvas, { width: w, height: Math.round((w / frame.width) * frame.height) });
+    window.live.scene.draw({ alt, rising, day, time: time ?? boats.OPENING, moonPhase: 0.36 }, frame);
     return window.live.canvas.toDataURL('image/png');
-  }, width, height, sun, at);
-  const file = path.join(out, `${moment}${at ?? ''}.webp`);
+  }, Number(name), width, sun, at);
+  const file = path.join(out, `${moment}-${name}${at === null ? '' : `-${at}s`}.webp`);
   const { size } = await sharp(Buffer.from(url.split(',')[1], 'base64')).webp({ quality: 74, smartSubsample: true }).toFile(file);
   console.log(file, `${(size / 1024).toFixed(0)} KB`);
 }

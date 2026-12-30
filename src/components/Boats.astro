@@ -2,20 +2,49 @@
 // A picture that moves, and only decoration: no name, no controls, hidden from assistive technology.
 // A still for the time of day comes first. The live scene loads after the page and fades in over it.
 import Hour from './Hour.astro';
+import { FRAMES } from '../scripts/boats/frame';
+import { lookAt } from '../scripts/boats/palette';
+
+const shapes = FRAMES.map(({ from, width, height }) => `@media(min-width:${from}em){:root{--unit:${(100 / width).toFixed(3)}vw;--shape:${width}/${height}}}`);
+// The words on the picture are white, so behind it lie the colours of its sky and sea, for as long as no still is there.
+const hex = (rgb: number[]) => `#${rgb.map((v) => Math.round(255 * (v * 0.8) ** (1 / 2.2)).toString(16).padStart(2, '0')).join('')}`;
+const hours = Object.entries({
+  dawn: lookAt(2.2, true), morning: lookAt(17, true), noon: lookAt(40, true),
+  golden: lookAt(5, false), dusk: lookAt(-6.5, false), night: lookAt(-30, false),
+}).map(([moment, look]) => `${moment === 'noon' ? ':root' : `[data-moment=${moment}]`}{--sky:${hex(look.zenith)};--sea:${hex(look.water)}}`);
+// Widest first, as the browser takes the first that fits.
+const [phone, ...wider] = FRAMES;
+const stills = wider.reverse().map(({ name, from }) => ({ name, media: `(min-width: ${from}em)` }));
 ---
 
 <Hour />
+<style is:inline set:html={[...shapes, ...hours].join('')}></style>
 <div class="boats" aria-hidden="true">
-  <img alt="" width="4" height="3" />
+  <picture>
+    {stills.map(({ name, media }) => <source media={media} data-name={name} />)}
+    <img alt="" data-name={phone.name} />
+  </picture>
+  <noscript>
+    <picture>
+      {stills.map(({ name, media }) => <source media={media} srcset={`/boats/noon-${name}.webp`} />)}
+      <img alt="" src={`/boats/noon-${phone.name}.webp`} />
+    </picture>
+  </noscript>
   <canvas></canvas>
 </div>
 <script is:inline>
-  (function (image) {
+  (function (picture) {
+    function still(one) { return '/boats/' + document.documentElement.dataset.moment + '-' + one.dataset.name + '.webp'; }
     // A page the browser prepares ahead of a click fetches no pictures until it is opened.
-    function show() { image.src = '/boats/' + document.documentElement.dataset.moment + '.webp'; }
+    function show() {
+      picture.querySelectorAll('source').forEach(function (one) { one.srcset = still(one); });
+      const image = picture.querySelector('img');
+      image.onerror = function () { picture.remove(); };
+      image.src = still(image);
+    }
     if (document.prerendering) document.addEventListener('prerenderingchange', show, { once: true });
     else show();
-  })(document.querySelector('.boats img'));
+  })(document.querySelector('.boats picture'));
 </script>
 
 <script>
@@ -25,25 +54,20 @@ import Hour from './Hour.astro';
 <style>
   .boats {
     position: relative;
-    aspect-ratio: 4 / 3;
-    overflow: clip;
-    border-radius: 14px;
-    background: var(--bg-tertiary);
-  }
-
-  :global(html:not(.js)) .boats {
-    background: url('/boats/noon.webp') center / cover;
-  }
-
-  .boats > * {
-    position: absolute;
-    inset: 0;
-    width: 100%;
     height: 100%;
+    overflow: clip;
+    background: linear-gradient(var(--sky) 60%, var(--sea));
   }
 
-  img {
-    object-fit: cover;
+  /* The picture stands on the lower edge. Where it is taller than the box, only sky is cut. */
+  img,
+  canvas {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    aspect-ratio: var(--shape);
   }
 
   img:not([src]) {

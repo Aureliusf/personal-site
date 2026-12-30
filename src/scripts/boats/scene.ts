@@ -3,6 +3,7 @@
 import { fragment, vertex } from './shader';
 import { lookAt } from './palette';
 import { createFleet } from './fleet';
+import type { Frame } from './frame';
 
 export interface Moment {
   /** Height of the sun in degrees, and whether it is still climbing. */
@@ -16,7 +17,6 @@ export interface Moment {
   moonPhase: number;
 }
 
-const HORIZON = 0.36;
 const FIELDS = ['zenith', 'mid', 'horizon', 'glow', 'light', 'ambient', 'shade', 'haze', 'water', 'ice'] as const;
 
 const smooth = (a: number, b: number, v: number) => {
@@ -64,23 +64,21 @@ export function createScene(canvas: HTMLCanvasElement, clouds: TexImageSource, c
     /** Wait for the picture. */
     finish: () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)),
     software: () => /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(gl.RENDERER))),
-    draw({ alt, rising, day, time, moonPhase }: Moment) {
+    draw({ alt, rising, day, time, moonPhase }: Moment, frame: Frame) {
       const { width, height } = canvas;
-      const aspect = width / height, look = lookAt(alt, rising), usesSun = alt > -9;
-      // The middle of the mountains, and the scale of the land across and up.
-      const land = Math.max(1.05, aspect * 0.5), coast: [number, number, number] = [aspect * 0.5, land, Math.min(land, 1.3)];
-      const moon = [0.27, 0.5];
+      const unit = width / frame.width, look = lookAt(alt, rising), usesSun = alt > -9;
+      const { coast, horizon, moon, sun } = frame;
       // Looking south, the sun comes up on the left and goes down on the right.
       const lamp = usesSun
-        ? [0.105 + 0.86 * Math.min(1.03, Math.max(-0.03, day)), 0.012 + alt * 0.0165 + 0.008 * Math.max(0, alt - 7) ** 1.9]
+        ? [sun[0] + (sun[1] - sun[0]) * Math.min(1.03, Math.max(-0.03, day)), 0.012 + alt * 0.0165 + 0.008 * Math.max(0, alt - 7) ** 1.9]
         : moon;
       // The sun stands behind this coast. Some of its light is brought round so the boats have form.
       const rise = Math.tan((Math.min(70, Math.max(usesSun ? alt : 35, 2)) * Math.PI) / 180);
-      const across = (lamp[0] - 0.5) * 2.6, long = Math.hypot(across, rise, 0.55);
+      const across = ((lamp[0] - sun[0]) / (sun[1] - sun[0]) - 0.46) * 2.24, long = Math.hypot(across, rise, 0.55);
       drawFleet({
-        aspect, hy: HORIZON, time, look, coast,
+        frame, time, look,
         lamp: [across / long, rise / long, 0.55 / long], dark: 1 - smooth(-6.5, -2, alt),
-      }, width, height);
+      }, width, unit);
 
       gl.viewport(0, 0, width, height);
       gl.useProgram(program);
@@ -88,12 +86,15 @@ export function createScene(canvas: HTMLCanvasElement, clouds: TexImageSource, c
       gl.uniform1i(at('atlas'), 0);
       gl.uniform1i(at('fleet'), 1);
       gl.uniform1i(at('land'), 2);
-      gl.uniform3f(at('coast'), ...coast);
+      gl.uniform2f(at('coast'), ...coast);
       gl.uniform2f(at('size'), width, height);
       gl.uniform1f(at('time'), time);
-      gl.uniform1f(at('horizonY'), HORIZON);
-      gl.uniform1f(at('cloudScale'), 0.5);
-      gl.uniform1f(at('cloudX'), 0.84);
+      gl.uniform1f(at('unit'), unit);
+      gl.uniform1f(at('horizonY'), horizon);
+      gl.uniform1f(at('sky'), frame.sky);
+      gl.uniform1f(at('cloudX'), frame.cloud[0]);
+      gl.uniform1f(at('cloudScale'), frame.cloud[1]);
+      gl.uniform4f(at('deep'), ...frame.deep);
       gl.uniform2f(at('lamp'), lamp[0], lamp[1]);
       gl.uniform1f(at('sunUp'), usesSun ? Math.max(smooth(-9, -5, alt), 0.001) : 0);
       gl.uniform1f(at('high'), usesSun ? smooth(6, 34, alt) : 0.35);

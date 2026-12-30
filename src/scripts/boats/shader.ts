@@ -1,4 +1,4 @@
-// Sky, cumulus, coast and sea. Units are heights of the picture with y up. The clouds and the coast
+// Sky, cumulus, coast and sea. Units are the ones in frame.ts, with y up. The clouds and the coast
 // come from two baked atlases in static/boats, the boats from a texture that fleet.ts draws.
 import { BAND, LOW } from './fleet';
 
@@ -10,14 +10,17 @@ precision highp float;
 uniform sampler2D atlas, fleet, land;
 uniform vec2 size;          // canvas size in device px
 uniform float time;
+uniform float unit;         // device px in one unit, see frame.ts
 uniform float horizonY;     // from the bottom of the picture
+uniform float sky;          // height of the sky
 uniform float cloudScale;   // height of the tower layer
-uniform float cloudX;       // where the big tower stands, 0 to 1 across the screen
-uniform vec2 lamp;          // sun or moon, screen position (x 0 to 1, y above the horizon)
+uniform float cloudX;       // where the big tower stands
+uniform vec2 lamp;          // sun or moon: across, and up from the horizon
+uniform vec4 deep;          // the sky behind the words: up to x, gone by x, begins at y, full at y
 uniform float sunUp;        // 1 sun, 0 moon
 uniform float high;         // 0 light from the side, 1 from overhead
 uniform vec4 moon;          // x, y above horizon, phase, visibility
-uniform vec3 coast;         // the middle of the Picos: x in picture heights, and the scale of the land
+uniform vec2 coast;         // the middle of the Picos, and the scale of the land
 uniform float power, bloom, stars, cirrusAmount;
 uniform vec3 zenith, mid, horizon, glow, light, ambient, shade, haze, water, ice;
 out vec4 color;
@@ -65,14 +68,19 @@ vec4 cloud(float top, float height, vec2 uv, vec2 p, float mist, float thin) {
 
 vec3 skyAt(vec2 p, float hy, bool detail) {
   float h = max(p.y - hy, 0.);
-  float t = h / (1. - horizonY);
+  float t = h / sky;
+  // Away from the sun the sky is at its deepest. The words stand there, with nothing bright behind them.
+  float calm = (1. - smoothstep(deep.x, deep.y, p.x)) * smoothstep(deep.z, deep.w, p.y);
+  // So is the top of it all.
+  calm = max(calm, smoothstep(.62, .86, t));
   vec3 c = mix(horizon, mid, smoothstep(0., .4, t));
-  c = mix(c, zenith, smoothstep(.16, .82, t));
+  c = mix(c, zenith, max(smoothstep(.16, .82, t), calm * mix(.84, 1., smoothstep(.05, .8, t))));
+  c *= 1. - .12 * calm;
   vec2 d = p - lampPos;
   float r = length(d);
   // Glow hugs the horizon when the sun is low.
   float wide = exp(-abs(d.x) * 1.5 - h * mix(5.5, 2.5, high)) * (1. - high * .8);
-  c += glow * bloom * (.34 * wide + .3 * exp(-r * 4.2) + .5 * exp(-r * 13.)) * mix(.35, 1., sunUp);
+  c += glow * bloom * (.34 * wide + .3 * exp(-r * 4.2) + .5 * exp(-r * 13.)) * mix(.35, 1., sunUp) * (1. - calm);
 
   if (stars > .01 && detail) {
     vec2 g = p * 95.; vec2 i = floor(g); float s = hash(i);
@@ -80,17 +88,17 @@ vec3 skyAt(vec2 p, float hy, bool detail) {
       vec2 o = vec2(hash(i + 7.1), hash(i + 3.7)) * .6 + .2;
       float b = pow(hash(i + 1.3), 5.);
       float tw = .8 + .2 * sin(time * (1. + 2. * s) + s * 90.);
-      c += mix(vec3(.75, .85, 1.), vec3(1., .88, .72), hash(i + 9.)) * smoothstep(.09 + .1 * b, .0, length(fract(g) - o)) * (.25 + 1.6 * b) * tw * stars * smoothstep(.06, .4, t);
+      c += mix(vec3(.75, .85, 1.), vec3(1., .88, .72), hash(i + 9.)) * smoothstep(.09 + .1 * b, .0, length(fract(g) - o)) * (.25 + 1.6 * b) * tw * stars * smoothstep(.06, .4, t) * mix(1., .03, sqrt(calm));
     }
   }
   if (moon.w > .01) {
-    vec2 m = (p - vec2(moon.x * aspect, hy + moon.y)) / .021; float q = length(m);
+    vec2 m = (p - vec2(moon.x, hy + moon.y)) / .021; float q = length(m);
     float ph = moon.z * 6.28318;
     vec3 n = vec3(m, sqrt(max(0., 1. - q * q)));
     float lit = smoothstep(-.08, .16, dot(n, vec3(sin(ph), .12, -cos(ph))));
     float seas = .8 + .2 * noise(m * 2.3 + 4.);
     c = mix(c, vec3(1., .96, .86) * (.035 + 1.2 * lit * seas), smoothstep(1., .93, q) * moon.w);
-    c += vec3(.35, .5, .8) * (.05 * exp(-q * .13) + .22 * exp(-q * .6) * step(1., q)) * moon.w;
+    c += vec3(.35, .5, .8) * (.05 * exp(-q * .13) + .22 * exp(-q * .6) * step(1., q)) * moon.w * mix(1., .4, calm);
   }
 
   // High ice cloud, laid flat overhead so it crowds toward the horizon.
@@ -99,12 +107,12 @@ vec3 skyAt(vec2 p, float hy, bool detail) {
     vec2 uv = vec2((p.x - aspect * .5) * far * .42 + time * .0006 + .13, far * .62 + .2);
     vec2 at = vec2(clamp(fract(uv.x) * 2048., .5, 2047.5), 3240. + clamp(fract(uv.y) * 512., .5, 511.5));
     float i = textureLod(atlas, at / ATLAS, 0.).r;
-    i *= smoothstep(.02, .3, t) * smoothstep(1.5, .55, t) * cirrusAmount;
+    i *= smoothstep(.02, .3, t) * smoothstep(1.5, .55, t) * cirrusAmount * mix(1., .12, calm);
     vec3 ic = ice * (.75 + .5 * exp(-r * 1.6) * sunUp);
     c = mix(c, ic, clamp(i * .8, 0., .82));
   }
 
-  float disc = mix(smoothstep(.0225, .0195, r), exp(-r * r * 900.), smoothstep(0., .25, high)) * sunUp;
+  float disc = mix(smoothstep(.0225, .0195, r), exp(-r * r * 900.), smoothstep(0., .25, high)) * sunUp * (1. - calm);
   c += (glow * 5. + 1.) * mix(1., .16, smoothstep(0., .25, high)) * disc * step(hy - .001, p.y);
 
   // The big clouds swing a few dozen pixels and back, so the composition always holds.
@@ -114,7 +122,7 @@ vec3 skyAt(vec2 p, float hy, bool detail) {
   vec4 k = cloud(1920., 200., vec2((p.x - aspect * .5) / (fs * 10.24) + .31 - time * .00005, (h - .001) / fs), p, .46, 1.);
   c = mix(c, k.rgb / max(k.a, .001), k.a);
   float ts = cloudScale;
-  vec2 tuv = vec2((p.x - aspect * cloudX) / (ts * 3.2) + .655 - drift, (h - .024 * ts / .6) / ts);
+  vec2 tuv = vec2((p.x - cloudX) / (ts * 3.2) + .655 - drift, (h - .024 * ts / .6) / ts);
   // Slow boil along the edges.
   if (detail && tuv.x > ONE_TOWER && tuv.y > 0. && tuv.y < 1.) {
     vec2 b = tuv * vec2(96., 30.);
@@ -131,7 +139,7 @@ float ground(vec2 at, int pass) {
   return pass == 0 ? v : v * v;
 }
 vec2 landAt(vec2 p, float hy) {
-  vec2 q = vec2((p.x - coast.x) / coast.y, (p.y - hy) / coast.z);
+  vec2 q = vec2((p.x - coast.x) / coast.y, (p.y - hy) / coast.y);
   return vec2((q.x + 1.75) * LAND_W, 512. - q.y * LAND_W);
 }
 float landMask(vec2 p, float hy) {
@@ -146,7 +154,7 @@ vec4 shore(vec2 p, float hy) {
   vec2 at = landAt(p, hy);
   float left = ground(at, 1), right = ground(at, 2), over = ground(at, 3), open = ground(at, 4);
   float far = ground(at, 5), green = ground(at, 6), tone = ground(at, 7);
-  float h = (p.y - hy) / coast.z;
+  float h = (p.y - hy) / coast.y;
   vec3 rock = mix(vec3(.15, .125, .105), vec3(.86, .84, .8), smoothstep(.05, 1., tone));
   rock = mix(vec3(.42, .13, .06), rock, smoothstep(.03, .09, tone + green));
   vec3 grass = mix(vec3(.014, .038, .016), vec3(.17, .29, .055), tone);
@@ -234,9 +242,9 @@ vec3 sea(vec2 p, float hy) {
 }
 
 void main() {
-  vec2 p = gl_FragCoord.xy / size.y;
-  aspect = size.x / size.y;
-  lampPos = vec2(lamp.x * aspect, horizonY + lamp.y);
+  vec2 p = gl_FragCoord.xy / unit;
+  aspect = size.x / unit;
+  lampPos = vec2(lamp.x, horizonY + lamp.y);
   vec3 c = p.y > horizonY ? scene(p, horizonY, true) : sea(p, horizonY);
   vec4 b = boats(p, horizonY, 0.);
   c = c * (1. - b.a) + b.rgb;

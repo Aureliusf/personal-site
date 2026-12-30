@@ -2,6 +2,7 @@
 // screen, and stops whenever nobody can see it. With reduced motion, a data saver, no WebGL or a lost
 // graphics context, the still underneath stays.
 import { lightAt } from './sun.mjs';
+import { FRAMES } from './frame';
 import type { Scene } from './scene';
 
 const canvas = document.querySelector<HTMLCanvasElement>('.boats canvas')!;
@@ -15,18 +16,20 @@ let frame = 0, last = 0, time = 0, slow = 0;
 /** Share of full resolution, lowered on slow machines. */
 let quality = 1;
 let light = lightAt(new Date()), lit = 0;
+let shape = FRAMES[0];
 
 function resize() {
   const { clientWidth: w, clientHeight: h } = canvas;
   if (!w || !h) return;
-  const ratio = Math.min(Math.min(devicePixelRatio, 2) * quality, Math.sqrt(1.6e6 / (w * h)));
+  shape = FRAMES.findLast(({ from }) => matchMedia(`(min-width: ${from}em)`).matches)!;
+  const ratio = quality * Math.min(devicePixelRatio, 2, Math.sqrt(1.6e6 / (w * h)));
   const width = Math.round(w * ratio), height = Math.round(h * ratio);
   if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
 }
 
 function draw() {
   if (performance.now() - lit > 5000) [light, lit] = [lightAt(new Date()), performance.now()];
-  scene!.draw({ ...light, time });
+  scene!.draw({ ...light, time }, shape);
 }
 
 function tick(stamp: number) {
@@ -34,8 +37,8 @@ function tick(stamp: number) {
   const gap = last ? stamp - last : 16;
   last = stamp;
   time += Math.min(gap, 100) / 1000;
-  // Step the resolution down when frames keep arriving late.
-  slow = Math.max(0, slow + (gap > 26 ? 1 : -0.5));
+  // Step the resolution down when frames keep arriving late, and sooner when they are very late.
+  slow = Math.max(0, slow + (gap > 26 ? Math.min(6, gap / 26) : -0.5));
   if (slow > 24 && quality > 0.4) {
     quality *= 0.75;
     slow = 0;
