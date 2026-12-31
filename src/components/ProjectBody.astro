@@ -38,7 +38,7 @@ const attrs = (url: string) => (url.startsWith('/') ? {} : { target: '_blank', r
     {!brief && <dl>{project.notes.map(({ term, text }) => <div><dt>{term}</dt><dd>{text}</dd></div>)}</dl>}
     {!brief && project.technologies && <p class="fine">{project.technologies.join(', ')}</p>}
     {project.context && <p class="fine">{project.context}</p>}
-    {project.visibility === 'private' && <p class="fine">Private, so there is no public code or demo.</p>}
+    {project.visibility === 'private' && <p class="fine">The code is private.</p>}
     {(brief || project.links) && (
       <p class="links">
         {brief && <a class="link" href={`/projects#${project.id}`}>How it works<span class="sr-only">: {project.name}</span></a>}

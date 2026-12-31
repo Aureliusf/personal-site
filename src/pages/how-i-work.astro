@@ -20,7 +20,7 @@ const stats = [
   { label: 'Steps I do', value: '5' },
   { label: 'Steps agents do', value: '5' },
   { label: 'Judges on a panel', value: '3', note: 'usually' },
-  { label: 'Families per change', value: '2', note: 'at least' },
+  { label: 'Models per change', value: '2', note: 'at least' },
 ];
 ---
 
@@ -79,8 +79,7 @@ const stats = [
         ))}
       </div>
       <p>
-        The model that writes the code doesn't get to approve it. A model from a different family does, whichever ones
-        I'm using at the time.
+        The model that writes the code doesn't review it. A model from a different family does.
       </p>
     </section>
 
@@ -106,8 +105,8 @@ const stats = [
         ))}
       </div>
       <p>
-        Some work has no screen to click through, because models are the ones using it. For that I write an eval and
-        hillclimb: change something, run it again, and keep the change only if it beats the best score so far. The judge
+        Some work has no screen to click through, because models are the ones using it. For that I write an
+        eval: change something, run it again, and keep the change only if it beats the best score so far. The judge
         doesn't know which version it's grading.
       </p>
     </section>

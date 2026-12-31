@@ -6,12 +6,12 @@ export type MiniKind = 'labels' | 'boundary' | 'match' | 'gateway' | 'callback' 
 
 /** `brief` is all the home page says about a project once it is open. The rest is on /projects. */
 const VIEWS: Record<string, { id: string; line: string; brief: string; mini?: MiniKind }> = {
-  'Agent gateway and homelab': { id: 'santa', line: 'Isolated VMs and one LiteLLM gateway for five AI agents', brief: 'In a recovery drill, SSH was back 19 seconds after the host booted, and the gateway my five agents share was back after 36.', mini: 'gateway' },
-  'Five Lean checkers, one wrong label': { id: 'lean-checkers', line: 'Testing what a formal proof leaves out', brief: 'Label an edit to the Spanish Constitution with the wrong article, and three of five AI-written checkers pick the weaker procedure without a warning.', mini: 'labels' },
-  SageBridge: { id: 'sagebridge', line: 'A read-only MCP server, 12 endpoints over 60 operations', brief: 'Agents can ask a company’s ERP questions, but they can’t change anything in it.', mini: 'boundary' },
-  'saradm.com': { id: 'saradm', line: 'Astro, React and Cloudflare, with content the client edits', brief: 'The stylist publishes without a developer, and the site measured 99.9% uptime over four months.' },
+  Homelab: { id: 'santa', line: 'Isolated VMs and a self-hosted AI gateway', brief: 'In a recovery drill, SSH was back 19 seconds after the host booted, and the AI gateway after 36.', mini: 'gateway' },
+  'Five Lean checkers, one wrong label': { id: 'lean-checkers', line: 'Testing what a formal proof leaves out', brief: 'With one edit to the Spanish Constitution labeled as the wrong article, three of five AI-written checkers picked the weaker procedure without a warning.', mini: 'labels' },
+  SageBridge: { id: 'sagebridge', line: 'A read-only MCP server, 12 endpoints over 60 operations', brief: 'Executives can look up company records by asking an AI agent, which can read them but not change them.', mini: 'boundary' },
+  'saradm.com': { id: 'saradm', line: 'Astro, React and Cloudflare, with content the client edits', brief: 'The stylist publishes without a developer, and an inquiry through the site led to their first paid photoshoot in Seville.' },
   ResumeQuiver: { id: 'resumequiver', line: 'A YAML resume editor that runs in the browser', brief: 'No account and no server in the middle: your resume stays in the browser until you ask an AI for help.' },
-  'Invoice matching pipeline': { id: 'ap-invoices', line: 'Three records that have to agree, from 23 input formats', brief: 'In its first 20 days it matched 105 of 110 valid invoices without intervention, and people still review every match.', mini: 'match' },
+  'Invoice matching pipeline': { id: 'ap-invoices', line: 'Checks each invoice against its order and receipt', brief: 'In its first 20 days it matched 105 of 110 valid invoices without intervention, and people still review every match.', mini: 'match' },
 };
 
 export const projects = profile.projects.map((project) => {
@@ -39,7 +39,7 @@ const UPSTREAM: Record<string, Upstream> = {
     id: 'cua-window-size',
     title: 'The screenshot that measured a window',
     story:
-      'My agents use my computer through Cua, and I noticed it was taking screenshots just to learn how big a window was. Another user had already proposed doing the math instead. I got that working for ordinary windows and kept the screenshot for the ones the math can get wrong, like a window across two displays. The Cua team merged it in a pull request of their own, with fewer lookups and more tests.',
+      'Cua, which lets AI agents use a computer, was taking screenshots just to learn how big a window was. Another user had already proposed doing the math instead. I got that working for ordinary windows and kept the screenshot for the ones the math can get wrong, like a window across two displays. The Cua team merged it in a pull request of their own, with fewer lookups and more tests.',
     record: {
       caption: 'Median time for one click, from 21 pairs on my M2 Pro',
       lines: ['before  47.8 ms  with the extra screenshot', 'after   21.0 ms  with the math'],
@@ -48,7 +48,7 @@ const UPSTREAM: Record<string, Upstream> = {
       lines: [{ d: 'M0 46H50C78 46 72 10 100 10', mine: true }],
       stops: [
         { text: 'I opened a pull request', at: 46, kind: 'mine-stop' },
-        { text: 'Cua merged it in one of theirs', at: 10, kind: 'theirs' },
+        { text: 'Cua merged the change in one of theirs', at: 10, kind: 'theirs' },
         { text: 'Shipped in Cua Driver 0.87.0', at: 10, kind: 'theirs' },
       ],
     },
@@ -57,7 +57,7 @@ const UPSTREAM: Record<string, Upstream> = {
     id: 'hermes-oauth',
     title: 'The login that held startup for five minutes',
     story:
-      'My gateway runs with no browser. When its token went stale, it opened a browser login anyway, waited five minutes for an answer, and left callback ports colliding. I built two local reproductions that need no live login provider, then specified how it should fail fast and which cases to test. Another contributor wrote the fix. It went from my diagnosis to merged in about a day.',
+      'My Hermes Agent gateway runs without a browser. When its login token went stale, it tried to open a browser anyway and held startup for five minutes. I reproduced the bug two ways without a live login service, then specified how it should fail right away and what to test. Another contributor wrote the fix, and it was merged about a day after my diagnosis.',
     mini: 'callback',
     record: {
       caption: 'From the gateway log in the issue',
@@ -81,7 +81,7 @@ const UPSTREAM: Record<string, Upstream> = {
     id: 'hermes-tracing',
     title: 'The tracing fork I retired',
     story:
-      'I wanted one trace to follow an agent into the subagents it starts, so I forked Hermes Agent and built it. Four of my agents ran on the fork for three weeks, and its traces helped me improve a news-gathering skill that two of them share. Upstream rejected the pull request as too broad and coupled, so it was never merged. I retired the fork for upstream Hermes and LiteLLM’s own tracking, and it changed how I scope work for coding agents.',
+      'I wanted to follow an agent’s work into the subagents it starts, so I forked Hermes Agent and added tracing. I ran the fork for three weeks and used the traces to improve a news-gathering skill. The maintainers turned down my pull request as too broad, so I retired the fork and switched to the tracking built into LiteLLM.',
     mini: 'trace',
     record: {
       caption: 'Four of the tests in the fork',
@@ -96,7 +96,7 @@ const UPSTREAM: Record<string, Upstream> = {
       lines: [{ d: 'M0 10H20C48 10 42 46 70 46H200', mine: true }],
       stops: [
         { text: 'I forked it to add tracing', at: 10, kind: 'mine-stop' },
-        { text: 'Four agents ran it for three weeks', at: 46, kind: 'mine-stop' },
+        { text: 'I ran it for three weeks', at: 46, kind: 'mine-stop' },
         { text: 'Not merged, so I retired it', at: 46, kind: 'end' },
       ],
     },

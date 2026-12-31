@@ -25,7 +25,7 @@ const sortedPosts = posts.sort(
 );
 ---
 
-<BaseLayout title={`#${tag} - Aurelio Florez`}>
+<BaseLayout title={`${tag} | Aurelio Florez`} description={`Posts by Aurelio Florez about ${tag}.`}>
   <PostList posts={sortedPosts}>
     <h1 class="page-title">{tag}</h1>
     <p class="page-intro">

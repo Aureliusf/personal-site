@@ -1,6 +1,6 @@
 ---
 // Small working models of how each system behaves. They show mechanisms, not records: every value
-// in one is either a figure from agent-profile.ts or labelled as an example. The markup below is
+// in one is either a figure from agent-profile.ts or labeled as an example. The markup below is
 // the finished still picture; src/scripts/minis.ts makes it respond.
 import type { MiniKind } from '../data/project-views';
 import { GATEWAY } from '../data/mini-geometry';
@@ -36,7 +36,7 @@ const spans = [
       <div class="edit">
         <p>Same edit: remove the preference for male heirs</p>
         <div class="choices" role="group" aria-label="Article number on the edit">
-          <span>Labelled as article</span>
+          <span>Article number</span>
           <button type="button" data-label="57" aria-pressed="false">57, correct</button>
           <button type="button" data-label="69" aria-pressed="true">69, wrong</button>
         </div>
@@ -50,7 +50,7 @@ const spans = [
         </tbody>
       </table>
       <figcaption>
-        <span class="say" aria-live="polite">Labelled as article 69, three drop to the ordinary procedure and say nothing.</span>
+        <span class="say" aria-live="polite">With the edit labeled article 69, three switch to the ordinary procedure without a warning.</span>
       </figcaption>
     </>
   )}
@@ -68,7 +68,7 @@ const spans = [
       </svg>
       <p class="labels boundary"><span>Agent</span><span><b>12</b> endpoints</span><span><b>60</b> approved operations</span><span>ERP</span></p>
       <figcaption>
-        <span class="say" aria-live="polite">Agents can only call what an endpoint wraps, and every operation only reads.</span>
+        <span class="say" aria-live="polite">All 60 operations let agents read data. None can change it.</span>
         <span class="controls"><button type="button" data-do="read">Read</button><button type="button" data-do="write">Write</button></span>
       </figcaption>
     </>
@@ -80,7 +80,7 @@ const spans = [
         {[
           { name: 'Read', text: '23 vendor formats' },
           { name: 'Compare', text: 'invoice, order, receipt' },
-          { name: 'Review', text: 'AP staff check the match' },
+          { name: 'Review', text: 'staff check the match' },
           { name: 'Enter', text: 'into Sage 100' },
         ].map(({ name, text }) => <li><strong>{name}</strong><span>{text}</span></li>)}
       </ol>
@@ -107,7 +107,7 @@ const spans = [
         </g>
         {GATEWAY.agents.map((y) => <circle class="ring agent" cx="444" cy={y} r="10" />)}
       </svg>
-      <p class="labels gateway"><span>Models</span><span>LiteLLM</span><span>Five agents</span></p>
+      <p class="labels gateway"><span>Models</span><span>LiteLLM</span><span>Agents</span></p>
       <div class="drill">
         <p><output class="timer">36</output> s <span>after host boot</span></p>
         <div class="track">
@@ -117,7 +117,7 @@ const spans = [
         </div>
       </div>
       <figcaption>
-        <span class="say" aria-live="polite">About 110 million tokens a week go through here.</span>
+        <span class="say" aria-live="polite">After a restart, the services come back on their own.</span>
         <span class="controls"><button type="button" data-do="drill">Replay the recovery drill</button></span>
       </figcaption>
     </>
@@ -131,7 +131,7 @@ const spans = [
           <div class="track"><i class="fill"></i></div>
         </div>
         <div class="lane fast">
-          <p><span>Specified: no browser, so fail fast</span><output>0:00</output></p>
+          <p><span>With the fix: no browser, so it fails right away</span><output>0:00</output></p>
           <div class="track"><i class="fill"></i></div>
         </div>
       </div>

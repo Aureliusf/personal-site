@@ -58,7 +58,7 @@ function labels(figure: HTMLElement) {
       say.textContent =
         label === '57'
           ? 'With the right label, all five pick the strict procedure.'
-          : 'Labelled as article 69, three drop to the ordinary procedure and say nothing.';
+          : 'With the edit labeled article 69, three switch to the ordinary procedure without a warning.';
     }),
   );
 }

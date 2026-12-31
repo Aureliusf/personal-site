@@ -17,8 +17,6 @@ export async function GET() {
 - Dates: ${item.dates}
 - Technologies: ${item.technologies.join(', ')}
 
-${item.summary}
-
 ${item.highlights.map((highlight) => `- ${highlight}`).join('\n')}`,
     )
     .join('\n\n');

@@ -8,7 +8,7 @@ const tags = [...new Set(posts.flatMap(({ data }) => data.tags ?? []))].sort((a,
 const count = (tag: string) => posts.filter(({ data }) => data.tags?.includes(tag)).length;
 ---
 
-<BaseLayout title="Archives - Aurelio Florez">
+<BaseLayout title="Writing | Aurelio Florez" description="Posts by Aurelio Florez about building things: what was tried, what broke and what stayed.">
   <PostList posts={posts} years>
     <h1 class="page-title">Writing</h1>
     <p class="page-intro">Notes from building things: what I tried, what broke, and what I kept.</p>

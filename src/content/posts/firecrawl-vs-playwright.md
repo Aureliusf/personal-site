@@ -1,6 +1,6 @@
 ---
 title: "Firecrawl vs Playwright: what I learned from my news cron"
-description: "I compared two news-fetching workflows for my daily cron. Here's what I learned about agent tokens, stale headlines, and the cost of fetching news."
+description: "I compared two ways of fetching news for my daily roundup on token use, stale headlines and cost."
 date: 2026-06-09
 tags: ["Firecrawl", "Playwright", "AI-Agents", "Context-Engineering"]
 featured: true

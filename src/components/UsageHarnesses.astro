@@ -37,7 +37,7 @@ const harnesses = [...new Set(rows.map(({ harness }) => harness))]
 ---
 
 <section>
-  <h2>Harnesses</h2>
+  <h2>Coding tools</h2>
   <ul>
     {harnesses.map(({ name, families, share }, i) => (
       <li style={`--delay: ${i * 80}ms`}>
@@ -45,7 +45,7 @@ const harnesses = [...new Set(rows.map(({ harness }) => harness))]
           {LINKS[name] ? <a href={LINKS[name]} target="_blank" rel="noopener noreferrer">{name}</a> : <span>{name}</span>}
           <strong>{percent(share)}</strong>
         </p>
-        {families.length > 0 && <p class="sr-only">Ran {families.map(({ family }) => (family === 'Others' ? 'other' : family)).join(', ')} models</p>}
+        {families.length > 0 && <p class="sr-only">Ran {families.map(({ family }) => family).filter((family) => family !== 'Others').concat(families.some(({ family }) => family === 'Others') ? 'other' : []).join(', ')} models</p>}
         <div class="bar" aria-hidden="true">
           <div class="fill">
             {families.map(({ family, tokens }) => <i data-family={family} style={`width: ${(tokens / total) * 100}%`} />)}

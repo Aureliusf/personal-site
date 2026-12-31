@@ -37,12 +37,12 @@ const experience: readonly AgentExperience[] = [
     location: 'Miami, Florida',
     dates: 'June 2026 to July 2026',
     summary:
-      'Owned the architecture, security, implementation, deployment, evaluation, and handoff of AI and automation systems for finance and operations.',
+      'Built a read-only MCP server that lets AI agents query the company’s ERP, replacing about 15 monthly report requests. Built an invoice matching pipeline that saved about 26 hours of manual checks in its first 20 days.',
     highlights: [
-      'Built SageBridge, a governed read-only MCP server whose 12 endpoints wrap 60 approved Sage 100 operations. It replaced about 15 monthly reporting requests.',
-      'Built a 150-run release evaluation for AI-generated executive reports. 130 runs matched the records and totals in historical human reports.',
-      'Built 16 production Claude skills and onboarded five nontechnical employees. Four became recurring users across finance, sales operations, and field service.',
-      'Built an invoice matching pipeline for 23 vendor formats that removed about 26 hours of manual PO verification in its first 20 days.',
+      'Built SageBridge, a read-only MCP server that lets AI agents query the company’s Sage 100 ERP. It replaced about 15 monthly report requests.',
+      'Built a release test for AI-generated executive reports. In 130 of 150 runs, the records and totals matched those in reports made by staff.',
+      'Built 16 Claude skills and taught five nontechnical coworkers to use them. Four became regular users across finance, sales operations and field service.',
+      'Built an invoice matching pipeline for 23 vendor formats. It saved about 26 hours of manual checks in its first 20 days.',
     ],
     technologies: [
       'JavaScript',
@@ -63,10 +63,10 @@ const experience: readonly AgentExperience[] = [
     location: 'Leon, Spain',
     dates: 'July 2018 to April 2021',
     summary:
-      'Built ERP migration and ecommerce tooling for a small web and business software company.',
+      'Wrote a Python tool that moved more than 150,000 invoices to a new ERP, and a stock-checking plugin that cut refunds caused by outdated stock counts from about 60 a month to one.',
     highlights: [
-      'Migrated more than 150,000 sales invoices and about 10,000 customer records from VisualNT to Holded with a Python REST API utility. The team checked every customer and reconciled historical totals through year-end reports.',
-      'Built and deployed a PHP inventory plugin across more than 50 WooCommerce sites. It reduced stale-inventory refunds from about 60 per month to one, a 98% reduction that removed roughly 10 to 30 support hours per month.',
+      'Wrote a Python tool that moved more than 150,000 invoices and about 10,000 customer records from VisualNT to Holded. The team checked every customer and reconciled past invoice totals.',
+      'Built a PHP stock-checking plugin for more than 50 WooCommerce stores. Refunds caused by outdated stock counts fell from about 60 a month to one.',
     ],
     technologies: ['Python', 'PHP', 'REST APIs', 'WooCommerce', 'ERP migration'],
   },
@@ -77,39 +77,13 @@ const experience: readonly AgentExperience[] = [
 // llms.txt lists only the first few, so the order matters.
 const projects: readonly EngineeringProject[] = [
   {
-    name: 'Agent gateway and homelab',
-    description:
-      'A UPS-backed NixOS and Libvirt host that runs five AI agents and private business software, with one LiteLLM gateway in front of the models.',
-    notes: [
-      { term: 'Isolation', text: 'VMs sit on isolated networks with narrow firewall routes, and each one has its own secrets.' },
-      { term: 'Recovery', text: 'Services are reconciled at boot. In a drill, SSH was back 19 seconds after host boot and LiteLLM after 36.' },
-      { term: 'Operations', text: 'About 110 million tokens a week for five agents. The host and LiteLLM ran 90 days without an unplanned outage. That covers those two, not every VM.' },
-    ],
-    technologies: ['NixOS', 'Ansible', 'QEMU/KVM', 'Libvirt', 'LiteLLM', 'PostgreSQL', 'Borg', 'Bash', 'SQLite'],
-    visibility: 'private',
-  },
-  {
-    name: 'Five Lean checkers, one wrong label',
-    description:
-      'Five AI models each built a Lean 4 checker for amendments to the Spanish Constitution. Every invariant held on the original text, so the next question was what the proofs did not cover.',
-    notes: [
-      { term: 'Test', text: 'Run the same edit twice, once labelled with the right article and once with the wrong one.' },
-      { term: 'Failure', text: 'Four checkers let the caller supply the label. Three of them switched to the weaker procedure without a warning.' },
-      { term: 'Cause', text: 'One theorem proves that the procedure matches the declared article. Nothing checks that the declaration matches the edit.' },
-      { term: 'Better design', text: 'Derive the article from the edit, as one of the five does. Then there is no second input to disagree with the first.' },
-    ],
-    technologies: ['Lean 4', 'Lake', 'Nix', 'GitHub Actions'],
-    links: [{ label: 'Source and results', url: 'https://github.com/Aureliusf/leanformalization-constitution-78' }],
-    visibility: 'public',
-  },
-  {
     name: 'SageBridge',
     description:
-      'A governed read-only MCP server that lets AI agents query a Sage 100 ERP. Its 12 MCP endpoints wrap 60 approved operations.',
+      'A read-only MCP server that lets AI agents query a company’s Sage 100 ERP through 60 approved operations.',
     notes: [
-      { term: 'Boundary', text: 'Agents see 12 endpoints, not the ERP. Behind them are 60 approved operations, all of them read-only.' },
-      { term: 'Evals', text: '150 release-evaluation runs were compared with the records and totals in historical human reports. 130 matched.' },
-      { term: 'Result', text: 'Replaced about 15 monthly reporting requests.' },
+      { term: 'Boundary', text: 'Agents can only call 12 endpoints, which wrap 60 approved operations. All of them are read-only.' },
+      { term: 'Evals', text: 'Before release, a test checked 150 AI-generated reports against past ones made by staff. The records and totals matched in 130. The misses came from vague requests and from the model varying between runs.' },
+      { term: 'Result', text: 'Replaced about 15 monthly report requests.' },
     ],
     technologies: ['MCP', 'C#', '.NET', 'Ruby', 'JavaScript', 'Sage 100'],
     visibility: 'private',
@@ -139,6 +113,33 @@ const projects: readonly EngineeringProject[] = [
     },
   },
   {
+    name: 'Five Lean checkers, one wrong label',
+    description:
+      'Five AI models each built a Lean 4 checker for amendments to the Spanish Constitution. Every check passed on the original text, so the next question was what the checks did not cover.',
+    notes: [
+      { term: 'Test', text: 'Run the same edit twice, once with the right article number and once with the wrong one.' },
+      { term: 'Failure', text: 'Four checkers let the caller supply the label. Three of them switched to the weaker procedure without a warning.' },
+      { term: 'Cause', text: 'One theorem proves that the procedure matches the declared article. It does not check that the declared article matches the edit.' },
+      { term: 'Better design', text: 'Derive the article from the edit, as one of the five does. Then there is no second input to disagree with the first.' },
+    ],
+    technologies: ['Lean 4', 'Lake', 'Nix', 'GitHub Actions'],
+    links: [{ label: 'Source and results', url: 'https://github.com/Aureliusf/leanformalization-constitution-78' }],
+    visibility: 'public',
+  },
+  {
+    name: 'Invoice matching pipeline',
+    description:
+      'An n8n and JavaScript pipeline that reads 23 vendor formats and checks each invoice against its purchase order and goods receipt.',
+    notes: [
+      { term: 'Hard part', text: 'Reconstructing an undocumented process with an accounts payable specialist who was about to retire.' },
+      { term: 'Limit', text: 'It never writes to the ERP on its own. Accounts payable staff review each match before the invoice goes into Sage 100.' },
+      { term: 'First 20 days', text: 'Matched 105 of 110 valid invoices without intervention, and saved about 26 hours of manual checks.' },
+    ],
+    technologies: ['n8n', 'JavaScript'],
+    visibility: 'private',
+    context: 'Melody AV internship, June to July 2026',
+  },
+  {
     name: 'ResumeQuiver',
     description:
       'A resume builder where the document is YAML, the editor is CodeMirror, and the resume stays in the browser until you ask an AI for help.',
@@ -162,17 +163,16 @@ const projects: readonly EngineeringProject[] = [
     },
   },
   {
-    name: 'Invoice matching pipeline',
+    name: 'Homelab',
     description:
-      'An n8n and JavaScript pipeline that reads 23 vendor formats and checks each invoice against its purchase order and goods receipt.',
+      'A NixOS server on battery backup that runs isolated VMs, private business software and one LiteLLM gateway in front of the AI models.',
     notes: [
-      { term: 'Hard part', text: 'Twenty-three input formats, and three records that have to agree.' },
-      { term: 'Limit', text: 'It never writes to the ERP on its own. AP staff review matched invoices before they are entered into Sage 100.' },
-      { term: 'First 20 days', text: 'Matched 105 of 110 valid invoices without intervention, and removed about 26 hours of manual checks. Of all 150 invoices, 120 eventually completed matching.' },
+      { term: 'Isolation', text: 'VMs sit on isolated networks with narrow firewall routes, and each one has its own secrets.' },
+      { term: 'Recovery', text: 'Services come back on their own at boot. In a drill, SSH was back 19 seconds after host boot and LiteLLM after 36.' },
+      { term: 'Operations', text: 'The host and LiteLLM ran 90 days without an unplanned outage. That covers those two, not every VM.' },
     ],
-    technologies: ['n8n', 'JavaScript'],
+    technologies: ['NixOS', 'Ansible', 'QEMU/KVM', 'Libvirt', 'LiteLLM', 'PostgreSQL', 'Borg', 'Bash', 'SQLite'],
     visibility: 'private',
-    context: 'Melody AV internship, June to July 2026',
   },
 ];
 
@@ -190,7 +190,7 @@ const openSource: readonly OpenSourceProject[] = [
     technologies: ['Rust', 'macOS', 'Cua'],
     links: [
       { label: 'Read the post', url: '/posts/cua-window-size' },
-      { label: 'My pull request', url: 'https://github.com/trycua/cua/pull/10289' },
+      { label: 'Original pull request', url: 'https://github.com/trycua/cua/pull/10289' },
       { label: 'Merged change', url: 'https://github.com/trycua/cua/pull/10390' },
     ],
     visibility: 'public',
@@ -202,7 +202,7 @@ const openSource: readonly OpenSourceProject[] = [
     evidence: [
       'Built two local reproductions that required no live OAuth provider',
       'Specified fail-fast behavior and regression cases adopted by the merged fix',
-      'Drove the upstream fix from production diagnosis to merge in about one day; another contributor authored the implementation',
+      'Another contributor wrote the fix, which merged about a day after the diagnosis',
     ],
     technologies: ['Python', 'OAuth', 'Hermes Agent', 'Regression testing'],
     links: [
@@ -214,11 +214,11 @@ const openSource: readonly OpenSourceProject[] = [
   {
     name: 'Hermes Agent Langfuse tracing fork',
     description:
-      'A production-tested experiment in hierarchical tracing across subagent boundaries. The fork ran on four agents for three weeks before being retired in favor of upstream Hermes and LiteLLM observability.',
+      'An experiment in tracing an agent’s work into the subagents it starts. The fork ran for three weeks before being retired for upstream Hermes Agent and LiteLLM’s own tracking.',
     evidence: [
-      'Used real traces to improve a news-gathering skill shared by two agents',
+      'Used real traces to improve a news-gathering skill',
       'Implemented ContextVar propagation, locked shared initialization, explicit parent trace IDs, and graceful fallback',
-      'The fork was not merged. Upstream rejected the pull request as too broad and coupled, which changed how Aurelio scopes coding-agent work',
+      'The fork was not merged. The maintainers turned down the pull request as too broad and coupled',
     ],
     technologies: ['Python', 'Langfuse', 'ContextVar', 'Multi-agent tracing'],
     links: [
@@ -230,7 +230,7 @@ const openSource: readonly OpenSourceProject[] = [
   {
     name: 'Syntrack',
     description:
-      'A Go command-line tool that records an API quota every 30 minutes in SQLite, estimates the burn rate, and serves a small web dashboard.',
+      'A Go tool that tracks how fast you’re using up an API quota and shows it on a small web dashboard.',
     evidence: ['Keeps history beyond the provider\'s 4-hour window', 'Prints JSON so scripts and agents can read it', 'Tests cover the dashboard\'s token check'],
     technologies: ['Go', 'SQLite', 'HTMX', 'Nix'],
     links: [{ label: 'Source', url: 'https://github.com/Aureliusf/Syntrack' }],
@@ -263,7 +263,7 @@ const openSource: readonly OpenSourceProject[] = [
   {
     name: 'nixOS-n8n',
     description:
-      'The NixOS setup I used to open n8n to people outside my network, through an SSH tunnel, while the rest of my homelab stayed private.',
+      'A NixOS setup that opens n8n to people outside the network through an SSH tunnel, while the rest of the homelab stays private.',
     evidence: ['Runs n8n in Docker on NixOS', 'Traffic enters through nginx on a small public server'],
     technologies: ['NixOS', 'Docker', 'nginx', 'fail2ban'],
     links: [
@@ -280,12 +280,14 @@ export const profile = {
   headline:
     'Software engineer who builds infrastructure, tools, and evals for AI agents.',
   summary:
-    'Aurelio Florez is a software engineer in Miami who builds the systems around AI agents: a self-hosted LiteLLM gateway for five agents, a read-only MCP server, and evals that check agents against human work. He also builds web apps and developer tools, and debugs the open-source software he runs. He likes agents that do bounded, reversible work.',
+    'Aurelio Florez is a software engineer in Miami, studying computer science at FIU. He builds infrastructure, tools and evals for AI agents, along with backends and web apps. At Melody AV, he built SageBridge, a read-only MCP server, and automated invoice matching. He has also helped speed up Cua, an open-source tool that lets AI agents use a computer.',
+  /** What Google and link previews show under a page that has nothing more specific. */
+  pitch: 'Software engineer in Miami. I build infrastructure, tools and evals for AI agents, plus backends and web apps that cut manual work.',
   email: 'mail@aurelioflorez.com',
   location: 'Miami, Florida',
   languages: ['English', 'Spanish'],
   availability:
-    'Open to AI, backend, infrastructure, and forward-deployed software engineering roles.',
+    'Open to AI operations, backend and software engineering roles.',
   education: [
     {
       school: 'Florida International University',
@@ -296,7 +298,7 @@ export const profile = {
     {
       school: 'Miami Dade College',
       degree: "Associate's in Computer Science",
-      dates: 'August 2021 to December 2024',
+      dates: 'April 2021 to spring 2024',
     },
   ],
   focus: [
@@ -310,7 +312,6 @@ export const profile = {
   principles: [
     'Bound agent work with scoped permissions, tests, release gates, and human approval.',
     'Tie measured results to the system and time period that produced them.',
-    'Treat failed experiments as engineering evidence, not as shipped upstream work.',
   ],
   skills: {
     languages: ['Python', 'TypeScript', 'JavaScript', 'C#', 'Java', 'PHP', 'SQL', 'Bash'],
@@ -337,12 +338,13 @@ export const profile = {
     frontend: ['React', 'Astro', 'HTMX', 'Tailwind CSS'],
   },
   proof: [
-    'Routes about 110 million tokens per week through a self-hosted LiteLLM gateway for five agents',
-    'Restored SSH in 19 seconds and LiteLLM in 36 seconds after host boot in a recovery drill',
-    'Built a read-only MCP server with 12 endpoints over 60 approved operations. 130 of 150 evaluation runs matched historical human reports',
+    'Built a read-only MCP server that lets AI agents query a company’s ERP. It replaced about 15 monthly report requests',
+    'Tested 150 AI-generated reports before release. In 130, the records and totals matched those in reports made by staff',
+    'Built an invoice matching pipeline that matched 105 of 110 valid invoices without intervention in its first 20 days',
+    'Cut the median click in Cua from 47.8 ms to 21.0 ms on ordinary macOS windows. The Cua team merged the change in a pull request of their own',
     'Diagnosed a headless OAuth bug in Hermes Agent and specified the fix, which another contributor wrote and upstream merged',
-    'Migrated more than 150,000 invoices and about 10,000 customer records',
-    'Reduced stale-inventory refunds from about 60 per month to one across more than 50 stores',
+    'Moved more than 150,000 invoices and about 10,000 customer records to a new ERP',
+    'Cut refunds caused by outdated stock counts from about 60 a month to one across more than 50 stores',
   ],
   experience,
   projects,

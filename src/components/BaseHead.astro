@@ -12,7 +12,7 @@ interface Props {
   publishedTime?: Date;
 }
 
-const { title, description = profile.summary, type = 'website', publishedTime } = Astro.props;
+const { title, description = profile.pitch, type = 'website', publishedTime } = Astro.props;
 const canonicalUrl = new URL(Astro.url.pathname, profile.siteUrl).toString();
 const ogImage = absoluteUrl('/images/og.png');
 const ogImageAlt = `${profile.name}, software engineer in Miami. I build infrastructure, tools and evals for AI agents.`;
