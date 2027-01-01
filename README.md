@@ -70,3 +70,32 @@ LiteLLM key used by a machine that already has a `t3` source, or its tokens coun
 
 Add `--publish` to commit the file straight to `main` on GitHub instead, which
 deploys the site. The file must already exist there.
+
+## The boats
+
+About shows a small live scene, decoration only. `src/scripts/boats/` holds the sun position, the colours by height of
+the sun, the boats, the shader and the loop that runs it. It loads on About alone, after the page. The two textures in
+`static/boats/` are half-size copies of baked ones; the scripts that baked them are on the Asturias branch.
+
+- `node scripts/boats/stills.mjs` renders the stills shown before the scene loads and without it. It needs Chromium and
+  `puppeteer-core`, see the top of the file. Run it after changing the scene.
+
+The four lines between the code and the sections cross a strip of map, the mouth of Government Cut in Miami, drawn from
+NOAA's electronic charts. `scripts/chart/strip.py` makes `src/data/strip.json` from them; the top of the file says how, and
+`strip.json` beside it says what to show. The tide in it is computed on the same charts, ahead of time: `bed.py` lays out
+the coast and the depths, `tide.mjs` runs the shallow water equations over a tide (about twenty minutes), and `pack.py` packs
+the result into `src/assets/tide.bin`, which `src/scripts/current.mjs` plays 480 times faster than life. It is a simplified
+model, checked against NOAA's current predictions, and not a forecast.
+
+The water runs on behind the page. `src/scripts/page.mjs` measures the words and thins the water out around them, so new text
+needs nothing done. `src/scripts/harbour/` holds the boats. One sails to the first section's port and back. A click on open water
+brings another, of nine kinds in turn, and a double click drops a buoy: three or more in quick succession start a regatta. Ships
+keep to the lanes, and everything smaller keeps clear of them.
+`film.mjs` works all of it out half a second ahead and hands it to the browser as animations, so that boats glide while the page is
+busy. A machine that keeps bringing frames late gets fewer drawings of the water, and then fewer boats (`pace` in `Ridges.astro`).
+Every movement of the water is the computed current: the bars lie along it, and patches of light drift
+with it as floats would. `MORE` in `src/scripts/current.mjs` multiplies it, the same everywhere. Only the boat and the hand
+disturb it, and the current carries that off too.
+
+The four lines follow the shipping lanes: `route` in `strip.json`, as latitudes and longitudes. The build fails if one of them
+touches land or a jetty at any width of window, or if the point is off its lane. `src/scripts/crane.mjs` draws the crane where each one ends.

@@ -1,5 +1,6 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
+import CommandMenu from '../components/CommandMenu.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/global.css';
@@ -17,13 +18,15 @@ const { title, description, type, publishedTime } = Astro.props;
 <!DOCTYPE html>
 <html lang="en">
   <BaseHead title={title} description={description} type={type} publishedTime={publishedTime} />
-  <body class="min-h-screen flex flex-col">
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
     <Header />
-    <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
-      <div class="max-w-5xl mx-auto">
+    <main id="main" tabindex="-1">
+      <div class="col">
         <slot />
       </div>
     </main>
     <Footer />
+    <CommandMenu />
   </body>
 </html>

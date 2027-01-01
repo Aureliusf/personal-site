@@ -1,6 +1,6 @@
 ---
 title: "Fixing Unstable Packages in Nix"
-description: Learn how to handle outdated packages in nixpkgs by importing directly from source using Nix Flakes and managing dependency mismatches.
+description: "How I pull a newer package straight from source with a Nix flake when nixpkgs falls behind."
 date: 2026-02-13 12:00:00
 tags: ["Infrastructure as Code", "nix", "flakes", "nixOS"]
 featured: true

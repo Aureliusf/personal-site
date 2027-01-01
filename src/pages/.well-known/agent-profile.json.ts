@@ -1,4 +1,16 @@
-import { absoluteUrl, profile } from '../../data/agent-profile';
+import { absoluteUrl, evidenceOf, profile, type AgentProject } from '../../data/agent-profile';
+
+const publish = (projects: readonly AgentProject[]) =>
+  projects.map((project) => ({
+    ...project,
+    image: undefined,
+    notes: undefined,
+    evidence: evidenceOf(project),
+    links: project.links?.map((link) => ({
+      ...link,
+      url: link.url.startsWith('/') ? absoluteUrl(link.url) : link.url,
+    })),
+  }));
 
 export function GET() {
   const body = {
@@ -22,13 +34,8 @@ export function GET() {
     skills: profile.skills,
     evidence: profile.proof,
     experience: profile.experience,
-    projects: profile.projects.map(({ image: _image, ...project }) => ({
-      ...project,
-      links: project.links?.map((link) => ({
-        ...link,
-        url: link.url.startsWith('/') ? absoluteUrl(link.url) : link.url,
-      })),
-    })),
+    projects: publish(profile.projects),
+    openSource: publish(profile.openSource),
     resources: {
       llms: absoluteUrl('/llms.txt'),
       llmsFull: absoluteUrl('/llms-full.txt'),

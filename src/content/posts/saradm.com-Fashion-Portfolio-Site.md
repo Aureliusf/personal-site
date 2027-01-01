@@ -1,6 +1,6 @@
 ---
 title: "Portfolio Site for Fashion Stylist: Astro + Sanity CMS on Cloudflare"
-description: A fashion portfolio built with Astro, Sanity, and Cloudflare Pages that serves about 1,100 monthly visitors with 99.9% measured uptime.
+description: "A portfolio the stylist can update without a developer, with about 1,100 visitors a month and 99.9% measured uptime."
 date: 2025-11-10 15:59:22
 tags: ["Astro", "React", "TypeScript", "Cloudflare", "Tailwind"]
 featured: true

@@ -6,8 +6,17 @@ export default defineConfig({
   site: 'https://aurelioflorez.com',
   integrations: [
     resume(),
-    mermaid(),
+    // Diagrams take their colours from global.css, so one render works in both themes.
+    mermaid({
+      theme: 'base',
+      autoTheme: false,
+      mermaidConfig: { fontFamily: "'Reddit Sans Variable', system-ui, sans-serif", flowchart: { curve: 'basis', padding: 14 } },
+    }),
   ],
+  markdown: {
+    // Token colours are the --astro-code-* variables in global.css.
+    shikiConfig: { theme: 'css-variables' },
+  },
   image: {
     service: {
       entrypoint: 'astro/assets/services/sharp',

@@ -1,0 +1,365 @@
+---
+// The four lines between the code and the sections, on a strip of map: the mouth of Government Cut, Miami, and the tide that
+// runs through it. The lines come in from the sea through the cut, as ships do, then each turns down on the left and carries on
+// as a strand in the margin.
+// scripts/chart/strip.py made src/data/strip.json from NOAA's electronic charts, north up and to one scale; the cells are
+// named in it. The current is worked out on the same coast by scripts/chart/tide.mjs, ahead of time, and src/scripts/current.mjs
+// plays it. Decoration only, with a little light in the colour of the hour.
+import Hour from './Hour.astro';
+import chart from '../data/strip.json';
+import { lookAt } from '../scripts/boats/palette';
+import { style as afloat } from '../scripts/harbour/kinds.mjs';
+import { spot } from '../scripts/sail.mjs';
+import { cells, keepAfloat } from '../../scripts/chart/cells.mjs';
+
+const HIGH = 136, FAR = 4000;
+// A mark keeps its size on the screen, so a phone, where the drawing is smaller, gets fewer of its own.
+const [wide, phone] = [{ pitch: 12.36, from: -525, to: 1330 }, { pitch: 17, from: -360, to: 260 }].map((size) => cells(chart, { ...size, reach: size.pitch * 0.47 }));
+
+// How the drawing stands in the window, from each width up, in ems: the size of one unit and of the bend in rem, where its zero is
+// (a share of the window and a least), and the column that each line turns down to.
+const views = [
+  { from: 0, unit: 6 / 136, at: [62, 15.5], bend: 5, cols: [0, 0, 0, 0] },
+  { from: 40.01, unit: 1 / 16, at: [46, 31], bend: 10, cols: [0, 0, 0, 0] },
+  { from: 64.01, unit: 1 / 16, at: [46, 31], bend: 16, cols: [0, 0, 0, 0] },
+  { from: 150, unit: 1 / 16, at: [77, 0], bend: 16, aisle: 7, cols: [0, 0, 1, 1] },
+  { from: 200, unit: 1 / 16, at: [87, 0], bend: 16, aisle: 6, cols: [0, 1, 2, 2] },
+];
+const stand = views.map(({ from, unit, at: [share, least], bend }) => `@media (min-width:${from}em){.sheet{--unit:${unit}rem;--at-x:max(${share}vw,${least}rem);--bend:${bend}rem}}`).join('');
+/** The bend at the left end of a line, in its box of 100 by 136: from the margin up to the level of the line. */
+const bend = (y: number) => [[0, 136], [0, +(136 - (136 - y) * 0.55).toFixed(1)], [24, y], [100, y]];
+// No line may cross land at any width, where it bends either.
+const turns: [string, number[][]][] = [];
+for (let wide = 17.5; wide <= 250; wide += 1.25) {
+  const { unit, at, bend: long, aisle = 0, cols } = views.findLast((view) => view.from <= wide)!;
+  const page = Math.min(wide - 2 * (wide < 60 ? 1.25 : 2.5), wide >= 110 ? wide * 0.92 : 72), zero = Math.max((at[0] / 100) * wide, at[1]);
+  chart.tracks.forEach((track, k) => {
+    const left = (wide - page) / 2 + (cols[k] * (page + aisle)) / (cols[3] + 1) - 1, [a, b, c, d] = bend(track[0][1]);
+    turns.push([`lane ${k + 1}, ${wide * 16}px wide,`, Array.from({ length: 41 }, (_, n) => {
+      const t = n / 40, on = (i: number) => a[i] * (1 - t) ** 3 + 3 * b[i] * t * (1 - t) ** 2 + 3 * c[i] * t * t * (1 - t) + d[i] * t ** 3;
+      return [(left + (on(0) / 100) * long - zero) / unit, on(1)];
+    })]);
+  });
+}
+keepAfloat(chart, turns);
+
+/** Shapes and lines with their corners rounded, by `round` units at most. */
+const path = (lines: number[][][], round: number, closed = false) => lines.map((l) => {
+  const toward = ([ax, ay]: number[], [bx, by]: number[]) => { const t = Math.min(0.5, round / (Math.hypot(bx - ax, by - ay) || 1)); return `${+(ax + (bx - ax) * t).toFixed(1)} ${+(ay + (by - ay) * t).toFixed(1)}`; };
+  const all = closed ? [l.at(-1)!, ...l, l[0]] : l;
+  const bends = all.slice(1, -1).map((p, k) => `${closed && !k ? 'M' : 'L'}${toward(p, all[k])}Q${p.join(' ')} ${toward(p, all[k + 2])}`).join('');
+  return closed ? `${bends}Z` : `M${l[0].join(' ')}${bends}L${l.at(-1)!.join(' ')}`;
+}).join('');
+/** A track, and on past the window at both ends. */
+const tracks = chart.tracks.map((t) => ({ turn: bend(t[0][1]).map((p) => p.join(' ')), d: `M${-FAR} ${t[0][1]}L${t.map((p) => p.join(' ')).join('L')}H${FAR}` }));
+
+// The lane the boat comes in by and the one to the first port, and how it lies where it stands still, in the cut.
+const lanes = [chart.tracks[chart.lane - 1], chart.tracks[3]], here = spot(lanes[0], chart.pin[0]);
+
+// A colour of the sky for each time of day, and how much of it reaches a light page and a dark one.
+const hex = (rgb: number[]) => `#${rgb.map((v) => Math.round(255 * v ** (1 / 2.2)).toString(16).padStart(2, '0')).join('')}`;
+const hours = Object.entries({
+  dawn: [lookAt(1.5, true).horizon, 27, 11],
+  morning: [lookAt(16, true).mid, 12, 20],
+  noon: [lookAt(40, true).mid, 12, 22],
+  golden: [lookAt(4.5, false).horizon, 24, 11],
+  dusk: [lookAt(-1.5, false).haze, 13, 18],
+  night: [lookAt(-20, false).horizon, 10, 42],
+} as const).map(([moment, [colour, light, dark]]) => `[data-moment=${moment}]{--hour:${hex([...colour])};--much:${light}%}[data-moment=${moment}][data-theme=dark]{--much:${dark}%}`).join('');
+---
+
+<Hour />
+<style is:inline set:html={hours + stand + afloat}></style>
+<span class="chart" aria-hidden="true">
+  <svg class="place" viewBox={`0 0 100 ${HIGH}`}>
+    <path class="land" d={path(chart.land, 3, true)} />
+    <path class="shore" d={path(chart.jetties, 3)} />
+  </svg>
+</span>
+<canvas class="tide" aria-hidden="true" data-cells={JSON.stringify({ wide, phone })}></canvas>
+{tracks.map((track) => (
+  <span class="sweep" aria-hidden="true">
+    <svg class="turn" viewBox="0 0 100 136" preserveAspectRatio="none"><path d={`M${track.turn[0]}C${track.turn.slice(1).join(' ')}`} /></svg>
+    <span class="run"><svg class="place" viewBox="0 0 100 136"><path d={track.d} /></svg></span>
+  </span>
+))}
+<span class="sail" aria-hidden="true" data-lanes={JSON.stringify(lanes)} data-start={chart.pin[0]}>
+  <span class="place"><svg class="boat" viewBox="-12 -8 24 16" style={`transform:translate(calc(${here[0]} * var(--unit)), calc(${here[1]} * var(--unit))) rotate(${here[2].toFixed(1)}deg)`}><path d="M9.5 0Q5 3.8 0.5 3.8H-7L-5 0L-7 -3.8H0.5Q5 -3.8 9.5 0Z" /></svg></span>
+</span>
+<span class="wash" aria-hidden="true"></span>
+
+<script>
+  import { current, unpack, FASTER } from '../scripts/current.mjs';
+  import { beat, dissolve, share, survey, tempo } from '../scripts/page.mjs';
+  import { harbour } from '../scripts/harbour/index.mjs';
+  import file from '../assets/tide.bin?url';
+
+  const $ = <T extends Element>(what: string) => document.querySelector<T>(what)!;
+  const canvas = $<HTMLCanvasElement>('canvas.tide'), chart = $<HTMLElement>('.chart'), place = $('.chart .place'), sheet = $<HTMLElement>('.sail'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // A straight strand is a box, which the browser puts on whole pixels, and a bend is a curve, which it does not: every bend moves
+  // over by that part of a pixel, so that the one runs on into the other. Moving one costs a new layout, so only what has to move does.
+  const moved = new Map<HTMLElement | SVGSVGElement, number>();
+  const join = () => {
+    const whole = (x: number) => Math.round(x * devicePixelRatio - 0.02) / devicePixelRatio, ways = [...document.querySelectorAll<SVGSVGElement>('.turn, .sheet .strand svg')].map((one) => {
+      const part = one.closest<HTMLElement>('.sweep') ?? one, was = moved.get(part) ?? 0, middle = one.querySelector('path')!.getScreenCTM()!.e - was;
+      return { part, was, by: (whole(middle - 0.625) + whole(middle + 0.625)) / 2 - middle };
+    });
+    for (const { part, was, by } of ways) if (Math.abs(by - was) > 0.002) { moved.set(part, by); part.style.translate = `${by.toFixed(3)}px`; }
+  };
+  let page: ReturnType<typeof survey>, known = '';
+  const rest = () => new Promise((done) => { setTimeout(done); });
+  /** Gives the water its place, once there is any. */
+  let settle = async (_: () => boolean) => {};
+  /** Looks the page over again, and gives the land its mask and the water its place, unless nothing has moved. All of this goes in
+   * small parts, so that the page stays quick meanwhile, and is dropped when the page changes again before it is done. */
+  const look = async () => {
+    const on = survey(canvas, place), key = JSON.stringify([on.wide, on.high, on.end, on.left, on.rects, on.whole]), stale = () => on !== page; join();
+    if (key === known) return; known = key; page = on; await rest(); if (stale()) return;
+    const mask = await share(dissolve(on), stale); if (stale()) return; chart.style.maskImage = mask!; await settle(stale);
+  };
+  const looked = look();
+
+  // The tide is fetched when the strip comes near, after the page itself. It runs while it is on screen, and stands
+  // still, at the height of the ebb, for whoever asks for less motion.
+  const begin = async () => {
+    if (document.readyState !== 'complete') await new Promise((done) => addEventListener('load', done, { once: true }));
+    await looked;
+    const [answer] = await Promise.all([fetch(file), ...[600, 900].map((weight) => document.fonts.load(`${weight} 12px "Ioskeley Mono"`, '|'))]);
+    const tides = (await share(unpack(await new Response(answer.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())))!, water = current(canvas, tides), [{ still, moments }] = tides, height = ((still / moments) * 44714) / FASTER;
+    const port = harbour({ canvas, sheet, water, calm, still: $<SVGSVGElement>('.boat'), lanes: JSON.parse(sheet.dataset.lanes!), pin: +sheet.dataset.start!, turns: [...document.querySelectorAll<SVGPathElement>('.turn path')], land: $('.land').getAttribute('d'), stones: $('.shore').getAttribute('d') });
+    let seen = false, frame = 0, last = 0, nap = 0, t = height - 6, later = 0, hand: number[] | null = null, held: number[] | null = null;
+    const pose = () => calm.matches ? height : t;
+    // A slow machine: `slow` rises with every frame that comes late, and falls with every one in time. When it is high the water is
+    // drawn less often, and when that is not enough there are fewer boats. It stays so, as going back and forth would show.
+    let slow = 0, due = 0;
+    const pace = (late: number) => {
+      slow = late > 45 && late < 1000 ? slow + 1 : Math.max(0, slow - 0.2); if (slow <= 12) return;
+      slow = 0; if (tempo.rate > 8) tempo.rate = 8; else port.fewer();
+    };
+    const run = (now: number) => {
+      const gone = Math.min(0.15, (now - last) / 1000); t += gone; last = now; pace(performance.now() - due);
+      if (hand && hand !== held) {
+        const { left, top } = canvas.getBoundingClientRect();
+        if (held && hand[2] - held[2] < 300 && hand[1] - top > -80 && hand[1] - top < page.high + 80) water.stir(held[0] - left, held[1] - top, hand[0] - left, hand[1] - top, Math.max(0.008, (hand[2] - held[2]) / 1000));
+        held = hand;
+      }
+      port.step(gone); water.draw(t, gone);
+      const wait = beat(); due = performance.now() + wait; nap = window.setTimeout(() => { frame = requestAnimationFrame(run); }, wait);
+    };
+    const start = () => {
+      cancelAnimationFrame(frame); clearTimeout(nap);
+      if (seen && !calm.matches) { last = due = performance.now(); frame = requestAnimationFrame(run); } else if (seen) water.draw(pose());
+    };
+    settle = async (stale) => {
+      const on = page, at = pose(); await share(water.measure(on, at), stale); if (stale()) return; water.draw(at);
+      await rest(); if (!stale()) port.measure(on);
+    };
+    await settle(() => false);
+    const again = () => { clearTimeout(later); later = window.setTimeout(look, 100); }, eye = new ResizeObserver(again);
+    for (const box of [canvas, $('main')]) eye.observe(box);
+    // Another piece of code may be longer or shorter.
+    addEventListener('change', again);
+    new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; start(); }).observe(canvas);
+    // Standing still, it has to be told about a new theme.
+    new MutationObserver(() => requestAnimationFrame(() => water.draw(pose()))).observe(document.documentElement, { attributeFilter: ['data-theme', 'data-moment'] });
+    calm.addEventListener('change', start);
+
+    // A hand in the water stirs it.
+    addEventListener('pointermove', (event) => { if (!calm.matches) hand = [event.clientX, event.clientY, event.timeStamp]; }, { passive: true });
+    addEventListener('pointercancel', () => { hand = held = null; }, { passive: true });
+  };
+  const near = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { near.disconnect(); begin().catch(() => {}); } }, { rootMargin: '600px' });
+  near.observe(canvas);
+</script>
+
+<style define:vars={{ up: chart.over[0], over: chart.over[0] + HIGH + chart.over[1], down: chart.over[1] }}>
+  /* The drawing is 136 units high and keeps its shape: --unit is one of them, and --at-x is where in the window its
+     zero stands, both set above for each width. The lines run on level to both sides of it. */
+  .sweep,
+  .sail {
+    position: absolute;
+    top: calc(-1 * var(--drop) + 1rem);
+    bottom: calc(100% + 2rem);
+    right: calc((100% - 100vw) / 2);
+    pointer-events: none;
+  }
+
+  .sweep {
+    left: calc(var(--col, 0) * (100% + var(--aisle, 0rem)) / var(--cols) - var(--near) - var(--at) * var(--step) + 0.625px - 2px);
+    /* On the water, with the current running under it, a line is thinner than ashore. It gains its full weight as it turns down, where a strand takes it over. */
+    mask-image: linear-gradient(to left, transparent, rgb(0 0 0 / 0.9) min(38vw, 60%) calc(100% - var(--bend) * 1.5), #000 calc(100% - var(--bend) * 0.15));
+  }
+
+  /* The chart and its water reach past the strip, up and down, behind the page. They have no frame: page.mjs makes the mask they
+     dissolve by, and this one is for a page without scripts. */
+  .chart,
+  .tide {
+    position: absolute;
+    z-index: -1;
+    top: calc(-1 * var(--drop) + 1rem - var(--up) * var(--unit));
+    left: calc((100% - 100vw) / 2);
+    width: 100vw;
+    height: calc(var(--over) * var(--unit));
+    pointer-events: none;
+  }
+
+  .chart {
+    mask: radial-gradient(closest-side, #000 20%, transparent) 0 0 / 100% 100%;
+  }
+
+  /* Outer places in the margin belong to higher lines, so no two ever cross. */
+  .sweep:nth-of-type(2) { --at: 4; }
+  .sweep:nth-of-type(3) { --at: 3; }
+  .sweep:nth-of-type(4) { --at: 2; }
+  .sweep:nth-of-type(5) { --at: 1; }
+
+  svg {
+    position: absolute;
+    bottom: 0;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: var(--thread);
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  /* Two pixels in, so that the edge of the mask does not cut the line. */
+  .turn {
+    left: 2px;
+    width: var(--bend);
+  }
+
+  .run {
+    position: absolute;
+    inset: 0 0 0 calc(var(--bend) + 2px);
+    clip-path: inset(-2rem 0 -2rem -0.5px);
+  }
+
+  .place {
+    right: calc(100vw - var(--at-x) - 100 * var(--unit));
+    bottom: 0;
+    width: calc(100 * var(--unit));
+    height: calc(136 * var(--unit));
+  }
+
+  .chart .place {
+    bottom: calc(var(--down) * var(--unit));
+    stroke-width: 1;
+  }
+
+  .land {
+    stroke: color-mix(in srgb, var(--text-muted) 70%, transparent);
+    fill-rule: evenodd;
+    fill: color-mix(in srgb, var(--border-strong) 32%, transparent);
+  }
+
+  .shore {
+    stroke: var(--text-muted);
+  }
+
+  .sail {
+    z-index: 1;
+    left: calc((100% - 100vw) / 2);
+  }
+
+  .sail .place {
+    position: absolute;
+  }
+
+  /* On a layer of its own, so that it moves without anything being drawn again. */
+  .boat {
+    top: -0.5rem;
+    left: -0.75rem;
+    width: 1.5rem;
+    height: 1rem;
+    will-change: transform;
+  }
+
+  /* The cut is only some 13 pixels wide on a phone. */
+  @media (max-width: 40em) {
+    .boat {
+      top: -0.4rem;
+      left: -0.6rem;
+      width: 1.2rem;
+      height: 0.8rem;
+    }
+  }
+
+  /* An outline in the colour of the page keeps the other lanes off it. */
+  .sail path {
+    fill: var(--sail);
+    stroke: var(--bg-primary);
+    stroke-width: 2.5;
+    paint-order: stroke;
+    --sail: #b8329a;
+  }
+
+  :global([data-theme='dark']) .sail path {
+    --sail: #ec85d3;
+  }
+
+  /* Ioskeley Mono by Ahmed Hatem, from Iosevka: only the characters drawn here and in Crane.astro. SIL Open Font License 1.1, beside the files. */
+  @font-face {
+    font-family: 'Ioskeley Mono';
+    font-weight: 600;
+    src: url('../assets/fonts/ioskeley-mono-semibold.woff2') format('woff2');
+  }
+
+  @font-face {
+    font-family: 'Ioskeley Mono';
+    font-weight: 900;
+    src: url('../assets/fonts/ioskeley-mono-black.woff2') format('woff2');
+  }
+
+  /* Its two inks are its colour and the colour of an outline it does not have. */
+  .tide {
+    color: var(--accent);
+    outline: 0 none var(--chart-warm);
+    font-family: 'Ioskeley Mono', var(--mono);
+    user-select: none;
+  }
+
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* A little light where the lines come in. */
+  .wash {
+    position: absolute;
+    z-index: -2;
+    top: calc(-1 * var(--drop) - 14rem);
+    right: calc((100% - 100vw) / 2);
+    width: min(100vw, 110rem);
+    height: 44rem;
+    background: radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--hour, var(--accent)) var(--much, 15%), transparent), transparent);
+    /* The page ends short of the window when the scroll bar takes room, so the light is gone before it gets there. */
+    mask-image: linear-gradient(to left, transparent 1.5rem, rgb(0 0 0 / 0.3) 20%, rgb(0 0 0 / 0.8) 38%, #000 55%);
+    pointer-events: none;
+  }
+
+  /* Here the lines turn down to two and to three columns, so the chart stands after the last of them. */
+  @media (min-width: 150em) {
+    .sweep:nth-of-type(2) { --at: 2; }
+    .sweep:nth-of-type(3) { --at: 1; }
+    .sweep:nth-of-type(4) { --at: 2; --col: 1; }
+    .sweep:nth-of-type(5) { --at: 1; --col: 1; }
+  }
+
+  @media (min-width: 200em) {
+    .sweep:nth-of-type(2) { --at: 1; }
+    .sweep:nth-of-type(3) { --col: 1; }
+    .sweep:nth-of-type(4) { --col: 2; }
+    .sweep:nth-of-type(5) { --col: 2; }
+  }
+
+  @media print {
+    .chart,
+    .tide,
+    .sail,
+    .wash {
+      display: none;
+    }
+  }
+</style>

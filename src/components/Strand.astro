@@ -1,0 +1,12 @@
+---
+// The line that ties the sections together. One strand per section leaves the code at the top of the
+// page, runs down the margin and ends in a dot at its own heading. The strands of later sections
+// keep going past it. Decoration only: it stays in the margins and never sits behind text.
+// `line` draws one straight strand instead, with a dot at each heading.
+// --at, --more and --rise say where the strands run; see global.css.
+const { line = false } = Astro.props as { line?: boolean };
+---
+
+<span class:list={['strand', { line }]} aria-hidden="true">
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0V38C0 78 30 100 100 100"></path></svg><i></i>
+</span>

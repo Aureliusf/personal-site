@@ -1,6 +1,6 @@
 ---
 title: "Serving Local Services: From Tailscale to Cloudflare Zero Trust"
-description: A comprehensive guide to tunneling solutions for self-hosting. Covers Tailscale, SSH reverse tunnels, ephemeral tunnels, and Cloudflare Zero Trust for different use cases.
+description: "Four ways to reach a service on your home network from outside: Tailscale, SSH tunnels, temporary tunnels and Cloudflare Zero Trust."
 date: 2026-02-11 20:00:00
 tags: ["HomeLab", "Tailscale", "Cloudflare-Tunnel", "Zero-Trust"]
 featured: true
@@ -70,9 +70,6 @@ graph TD
     C -->|Nginx/Proxy| D[VPS Port 7575]
     D -->|SSH Tunnel| E[Local Machine]
     E -->|Local Port| F[Service Container]
-    
-    style E fill:#f9f,stroke:#333
-    style F fill:#f9f,stroke:#333
 ```
 
 The SSH tunnel creates an encrypted connection from your local machine to the VPS. Traffic flows: Internet → VPS → SSH tunnel → Local service.
